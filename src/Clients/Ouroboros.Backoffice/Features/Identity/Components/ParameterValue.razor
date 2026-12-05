@@ -1,0 +1,18 @@
+@* Valor de parâmetro na lista, no detalhe e no histórico. Sensível aparece só como máscara: o valor não chega aqui
+   (o cliente o descarta), e o texto para leitor de tela diz que está oculto. *@
+@if (IsSensitive)
+{
+    <span class="o-value o-value--masked" title="Valor sensível oculto"><span aria-hidden="true">@ParameterDisplay.Mask</span><span class="o-sr-only">valor sensível oculto</span></span>
+}
+else
+{
+    <span class="o-value o-mono" title="@Value">@Value</span>
+}
+
+@code {
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public bool IsSensitive { get; set; }
+}

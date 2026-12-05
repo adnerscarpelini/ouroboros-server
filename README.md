@@ -6,7 +6,7 @@ Fintech fictícia e educacional em C#/.NET e PostgreSQL, cuja arquitetura aprova
 
 ![Backoffice no tema escuro, com o menu lateral, o administrador da sessão e a página inicial "Boas-vindas ao backoffice"](docs/screenshots/home.png)
 
-> **[Veja a galeria de telas →](docs/screenshots/README.md)** Login, login recusado, layout autenticado, celular, tema claro e página não encontrada.
+> **[Veja a galeria de telas →](docs/screenshots/README.md)** Login, login recusado, layout autenticado, celular, tema claro, parâmetros do sistema (lista, detalhe com histórico, validação, conflito e valor sensível) e página não encontrada.
 
 ## Arquitetura
 

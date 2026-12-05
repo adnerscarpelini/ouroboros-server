@@ -1,0 +1,238 @@
+@page "/identity/parameters"
+@using Ouroboros.Backoffice.Features.Identity.Components
+@using Ouroboros.Backoffice.Features.Identity.Models
+
+<PageTitle>Parâmetros · Ouroboros Backoffice</PageTitle>
+
+<header class="o-page-header">
+    <p class="o-page-header__trail">Identity <span aria-hidden="true">/</span> Parâmetros</p>
+    <h1 class="o-page-header__title">Parâmetros do sistema</h1>
+    <p class="o-page-header__lead">
+        Regras de Identity lidas sem cache pelo serviço dono. Toda alteração cria uma revisão e exige sua senha atual;
+        valores sensíveis ficam mascarados.
+    </p>
+</header>
+
+<div class="o-workspace">
+    <section class="o-workspace__main" aria-label="Lista de parâmetros">
+        @if (_listProblem is { } listProblem)
+        {
+            <ProblemAlert Title="@listProblem.Title" Detail="@listProblem.Detail" TraceId="@listProblem.TraceId" Unavailable="@listProblem.IsUnavailable" />
+        }
+
+        @if (Loaded is null)
+        {
+            @if (_listProblem is null)
+            {
+                <p class="o-panel o-muted" role="status">Carregando parâmetros…</p>
+            }
+        }
+        else if (Loaded.Items.Count == 0)
+        {
+            <p class="o-panel o-muted">Nenhum parâmetro cadastrado.</p>
+        }
+        else
+        {
+            <div class="o-panel o-panel--flush">
+                @foreach (var group in ParameterDisplay.Groups(Loaded.Items))
+                {
+                    var groupId = $"grupo-{group.Prefix.Replace(':', '-').ToLowerInvariant()}";
+                    <h2 class="o-list-group" id="@groupId">@group.Label</h2>
+                    <ul class="o-param-list" aria-labelledby="@groupId">
+                        @foreach (var parameter in group.Items)
+                        {
+                            var selected = parameter.Key == Key;
+                            <li>
+                                <a class="o-param-row @(selected ? "is-selected" : null)" href="@HrefFor(parameter.Key)" aria-current="@(selected ? "true" : null)">
+                                    <span class="o-param-row__main">
+                                        <span class="o-param-row__key o-mono">@parameter.Key</span>
+                                        <span class="o-param-row__desc" title="@parameter.Description">@parameter.Description</span>
+                                    </span>
+                                    <span class="o-chip">@parameter.DataType</span>
+                                    <ParameterValue Value="@parameter.Value" IsSensitive="@parameter.IsSensitive" />
+                                    @Revision(parameter.Revision)
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (Loaded.HasMore)
+                {
+                    <div class="o-panel__footer">
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="LoadMoreAsync" disabled="@_loadingMore">
+                            @(_loadingMore ? "Carregando…" : "Carregar mais")
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="o-workspace__side">
+        @if (_edit is { } edit)
+        {
+            var parameter = edit.Parameter;
+            <section class="o-panel o-detail" aria-labelledby="parametro-chave" @key="edit">
+                <h2 id="parametro-chave" class="o-detail__key o-mono">@parameter.Key</h2>
+                <p class="o-detail__desc">@parameter.Description</p>
+                <p class="o-chips">
+                    <span class="o-chip">@parameter.DataType</span>
+                    <span class="o-chip">revisão @parameter.Revision</span>
+                    @if (parameter.IsSensitive)
+                    {
+                        <span class="o-chip o-chip--warning">Sensível</span>
+                    }
+                </p>
+
+                <dl class="o-facts-list">
+                    <div>
+                        <dt>Valor atual</dt>
+                        <dd><ParameterValue Value="@parameter.Value" IsSensitive="@parameter.IsSensitive" /></dd>
+                    </div>
+                    @if (!string.IsNullOrEmpty(parameter.ValidationPattern))
+                    {
+                        <div>
+                            <dt>Padrão</dt>
+                            <dd class="o-mono">@parameter.ValidationPattern</dd>
+                        </div>
+                    }
+                    <div>
+                        <dt>Última alteração</dt>
+                        <dd><time datetime="@ParameterDisplay.InstantIso(parameter.UpdatedAt)">@ParameterDisplay.Instant(parameter.UpdatedAt)</time> · @Author(parameter.UpdatedBy)</dd>
+                    </div>
+                </dl>
+
+                @if (edit.IsConflict)
+                {
+                    <div class="o-alert o-alert--warning" role="alert">
+                        <MudIcon Icon="@Icons.Material.Rounded.Sync" Size="Size.Small" aria-hidden="true" />
+                        <div>
+                            <p class="o-alert__title">@edit.Problem!.Title</p>
+                            <p class="o-alert__text">
+                                Outro administrador alterou este parâmetro. Valor atual:
+                                <ParameterValue Value="@parameter.Value" IsSensitive="@parameter.IsSensitive" /> (revisão @parameter.Revision).
+                                O valor que você digitou foi mantido; revise antes de salvar de novo.
+                            </p>
+                        </div>
+                    </div>
+                }
+                else if (edit.Problem is { } problem)
+                {
+                    <ProblemAlert Title="@problem.Title" Detail="@problem.Detail" TraceId="@problem.TraceId" Unavailable="@problem.IsUnavailable" />
+                }
+                else if (edit.SavedRevision is { } saved)
+                {
+                    <div class="o-alert o-alert--success" role="status">
+                        <MudIcon Icon="@Icons.Material.Rounded.CheckCircleOutline" Size="Size.Small" aria-hidden="true" />
+                        <div>
+                            <p class="o-alert__title">Revisão @saved salva.</p>
+                        </div>
+                    </div>
+                }
+
+                <EditForm Model="Input" OnValidSubmit="SaveAsync" class="o-form" novalidate>
+                    <DataAnnotationsValidator />
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="parametro-valor">Novo valor</label>
+                        <InputText id="parametro-valor" class="o-field__input o-mono" autocomplete="off" spellcheck="false"
+                                   inputmode="@(parameter.DataType == "Integer" ? "numeric" : null)"
+                                   aria-describedby="@(parameter.IsSensitive ? "parametro-valor-dica" : null)"
+                                   @bind-Value="Input.Value" />
+                        @if (parameter.IsSensitive)
+                        {
+                            <p id="parametro-valor-dica" class="o-field__hint">O valor atual não é exibido. Informe o valor completo.</p>
+                        }
+                        <ValidationMessage For="() => Input.Value" class="o-field__error" />
+                    </div>
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="parametro-senha">Sua senha atual</label>
+                        <InputText id="parametro-senha" class="o-field__input" type="password" autocomplete="current-password"
+                                   @bind-Value="Input.CurrentPassword" />
+                        <ValidationMessage For="() => Input.CurrentPassword" class="o-field__error" />
+                    </div>
+
+                    <div class="o-detail__actions">
+                        <p class="o-detail__note">Salva só se a revisão ainda for r@(parameter.Revision).</p>
+                        <button type="submit" class="o-btn o-btn--primary o-btn--sm" disabled="@edit.IsSaving">
+                            @(edit.IsSaving ? "Salvando…" : "Salvar revisão")
+                        </button>
+                    </div>
+                </EditForm>
+            </section>
+
+            <section class="o-panel" aria-labelledby="historico-titulo">
+                <h2 id="historico-titulo" class="o-panel__title">Histórico</h2>
+                @if (_historyProblem is { } historyProblem)
+                {
+                    <ProblemAlert Title="@historyProblem.Title" Detail="@historyProblem.Detail" TraceId="@historyProblem.TraceId" Unavailable="@historyProblem.IsUnavailable" />
+                }
+                else if (History is null)
+                {
+                    <p class="o-muted" role="status">Carregando histórico…</p>
+                }
+                else
+                {
+                    <ol class="o-history">
+                        @foreach (var revision in History.Items)
+                        {
+                            <li class="o-history__item">
+                                @Revision(revision.Revision)
+                                <div class="o-history__body">
+                                    <p class="o-history__change">
+                                        @if (revision.Revision == 0)
+                                        {
+                                            <span class="o-history__label">Criação:</span>
+                                            <ParameterValue Value="@revision.NewValue" IsSensitive="@revision.IsSensitive" />
+                                        }
+                                        else
+                                        {
+                                            <del class="o-history__old"><span class="o-sr-only">de </span><ParameterValue Value="@revision.PreviousValue" IsSensitive="@revision.IsSensitive" /></del>
+                                            <span class="o-history__arrow" aria-hidden="true">→</span>
+                                            <ins class="o-history__new"><span class="o-sr-only">para </span><ParameterValue Value="@revision.NewValue" IsSensitive="@revision.IsSensitive" /></ins>
+                                        }
+                                    </p>
+                                    @if (revision.PreviousDescription is not null && revision.PreviousDescription != revision.NewDescription)
+                                    {
+                                        <p class="o-history__meta">Descrição: @revision.NewDescription</p>
+                                    }
+                                    <p class="o-history__meta">
+                                        @Author(revision.ChangedBy) · <time datetime="@ParameterDisplay.InstantIso(revision.ChangedAt)">@ParameterDisplay.Instant(revision.ChangedAt)</time>
+                                    </p>
+                                </div>
+                            </li>
+                        }
+                    </ol>
+
+                    @if (History.HasMore)
+                    {
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="LoadMoreHistoryAsync" disabled="@_loadingMoreHistory">
+                            @(_loadingMoreHistory ? "Carregando…" : "Carregar mais")
+                        </button>
+                    }
+                }
+            </section>
+        }
+        else if (_selectionProblem is { } selectionProblem)
+        {
+            <ProblemAlert Title="@selectionProblem.Title" Detail="@selectionProblem.Detail" TraceId="@selectionProblem.TraceId" Unavailable="@selectionProblem.IsUnavailable" />
+        }
+        else
+        {
+            <p class="o-panel o-muted">Selecione um parâmetro para ver o histórico e alterar o valor.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private static RenderFragment Revision(int revision) =>
+        @<span class="o-revision o-mono" title="Revisão @revision"><span aria-hidden="true">r@(revision)</span><span class="o-sr-only">revisão @revision</span></span>;
+
+    // O histórico e a listagem trazem só o ExternalId do autor; nulo é a criação por migration.
+    private static RenderFragment Author(Guid? author) =>
+        author is { } id
+            ? @<span>por <span class="o-mono" title="@id">@ParameterDisplay.ShortId(id)</span></span>
+            : @<span>pelo sistema</span>;
+}

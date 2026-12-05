@@ -5,6 +5,10 @@
   <ItemGroup>
     <PackageReference Include="MudBlazor" />
   </ItemGroup>
+  <!-- Os testes do backoffice exercitam clientes HTTP e estado de tela, que são internos (docs/architecture/backoffice.md). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ouroboros.ArchitectureTests" />
+  </ItemGroup>
   <!--
     O backoffice é consumidor externo dos serviços (docs/architecture/backoffice.md): só referencia a biblioteca
     técnica de observabilidade e fala HTTP com os gateways. Os testes de arquitetura recusam qualquer outra referência.

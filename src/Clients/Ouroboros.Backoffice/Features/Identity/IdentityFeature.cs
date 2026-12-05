@@ -1,8 +1,15 @@
+using Ouroboros.Backoffice.Features.Identity.Client;
+
 namespace Ouroboros.Backoffice.Features.Identity;
 
-// Ponto de composição das telas de Identity, que falam com /api/v1/identity pelo gateway. Cada funcionalidade
-// registra aqui o próprio cliente HTTP e serviços de tela; a pasta não usa tipos de outro Features/<Serviço>.
+// Ponto de composição das telas de Identity, que falam com as rotas administrativas de Identity pelo AdminGateway. Cada
+// funcionalidade registra aqui o próprio cliente HTTP (Client/<Funcionalidade>Client); a pasta não usa tipos de outro
+// Features/<Serviço>.
 internal static class IdentityFeature
 {
-    public static IServiceCollection AddIdentityFeature(this IServiceCollection services) => services;
+    public static IServiceCollection AddIdentityFeature(this IServiceCollection services)
+    {
+        services.AddSingleton<ParametersClient>();
+        return services;
+    }
 }

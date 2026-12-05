@@ -1,17 +1,15 @@
 extern alias backoffice;
-using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
-using backoffice::Ouroboros.Backoffice;
+using backoffice::Ouroboros.Backoffice.Infrastructure;
+using backoffice::Ouroboros.Backoffice.Infrastructure.Session;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Server;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using static Ouroboros.ArchitectureTests.BackofficeTestHost;
 
 namespace Ouroboros.ArchitectureTests;
 
@@ -21,11 +19,6 @@ namespace Ouroboros.ArchitectureTests;
 // backoffice o repassa sem reescrever e sem vazar tokens.
 public sealed class BackofficeSessionTests
 {
-    private const string AdminEmail = "marina.alves@ouroboros.test";
-    private const string Password = "senha-de-teste-123";
-    private const string CookieName = "ouroboros-backoffice";
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
-
     [Theory]
     [InlineData("/")]
     [InlineData("/identity/qualquer-tela")]
@@ -309,124 +302,46 @@ public sealed class BackofficeSessionTests
         Assert.IsAssignableFrom<RevalidatingServerAuthenticationStateProvider>(provider);
     }
 
-    private static async Task<HttpResponseMessage> PostLoginAsync(HttpClient client, string email, string password, string path = "/login")
+    // Uma tela chama o gateway por BackofficeSession.CallAsync, com o access token do store. O 401 de reautenticação
+    // (senha atual recusada, type invalid-credentials) é recusa da ação e mantém a sessão; qualquer outro 401 a encerra.
+    [Theory]
+    [InlineData("https://github.com/adnerscarpelini/ouroboros-server/blob/main/docs/errors/identity.md#invalid-credentials", true)]
+    [InlineData("https://tools.ietf.org/html/rfc9110#section-15.5.2", false)]
+    public async Task Screen_calls_use_the_session_token_and_only_a_reauthentication_refusal_keeps_the_session(string type, bool keeps)
     {
-        var page = await client.GetStringAsync(path, Cancellation);
-        var fields = new Dictionary<string, string>
+        using var factory = CreateFactory(new FakeAdminGateway());
+        using var scope = factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var store = services.GetRequiredService<SessionTokenStore>();
+        var now = DateTimeOffset.UtcNow;
+        var sessionKey = store.Create(new SessionTokens("access-1", now.AddMinutes(15), "refresh-1", now.AddDays(7)));
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(BackofficeSessionDefaults.SessionKeyClaim, sessionKey)], "test"));
+        ((IHostEnvironmentAuthenticationStateProvider)services.GetRequiredService<AuthenticationStateProvider>())
+            .SetAuthenticationState(Task.FromResult(new AuthenticationState(user)));
+        ((IHostEnvironmentNavigationManager)services.GetRequiredService<NavigationManager>())
+            .Initialize("https://localhost/", "https://localhost/identity/parameters");
+        var session = services.GetRequiredService<BackofficeSession>();
+        string? usedToken = null;
+
+        GatewayResult<bool>? result = null;
+        try
         {
-            ["_handler"] = "login",
-            ["__RequestVerificationToken"] = AntiforgeryToken(page),
-            ["Input.Email"] = email,
-            ["Input.Password"] = password,
-        };
-        return await client.PostAsync(path, new FormUrlEncodedContent(fields), Cancellation);
-    }
-
-    // Caminho do redirecionamento, absoluto ou relativo, sem a origem.
-    private static string RedirectPath(HttpResponseMessage response, bool withQuery = true)
-    {
-        var location = new Uri(new Uri("https://localhost"), response.Headers.Location!);
-        return withQuery ? location.PathAndQuery : location.AbsolutePath;
-    }
-
-    private static FormUrlEncodedContent AntiforgeryForm(string page) =>
-        new(new Dictionary<string, string> { ["__RequestVerificationToken"] = AntiforgeryToken(page) });
-
-    private static string AntiforgeryToken(string page)
-    {
-        var match = Regex.Match(page, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"");
-        Assert.True(match.Success, "Token antiforgery ausente da página.");
-        return WebUtility.HtmlDecode(match.Groups[1].Value);
-    }
-
-    private static IEnumerable<string> SessionCookies(HttpResponseMessage response) =>
-        response.Headers.TryGetValues("Set-Cookie", out var values)
-            ? values.Where(value => value.StartsWith(CookieName + "=", StringComparison.Ordinal))
-            : [];
-
-    private static string Base64(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value)).TrimEnd('=');
-
-    private static HttpResponseMessage Problem(HttpStatusCode status, string title, string? traceId = null)
-    {
-        var body = JsonSerializer.Serialize(new { type = "about:blank", title, status = (int)status, traceId });
-        return new HttpResponseMessage(status)
+            result = await session.CallAsync(
+                (token, _) =>
+                {
+                    usedToken = token;
+                    return Task.FromResult(GatewayResult<bool>.Failure(new GatewayProblem(401, "E-mail ou senha inválidos.", null, false, type)));
+                },
+                Cancellation);
+        }
+        catch (NavigationException navigation)
         {
-            Content = new StringContent(body, Encoding.UTF8, new MediaTypeHeaderValue("application/problem+json")),
-        };
-    }
-
-    private static HttpClient CreateClient(WebApplicationFactory<BackofficeEntryPoint> factory, Uri? baseAddress = null) =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = baseAddress ?? new Uri("https://localhost"),
-            AllowAutoRedirect = false,
-            HandleCookies = true,
-        });
-
-    private static WebApplicationFactory<BackofficeEntryPoint> CreateFactory(FakeAdminGateway gateway, string? environment = null) =>
-        new WebApplicationFactory<BackofficeEntryPoint>().WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("Backoffice:Gateway:BaseUrl", "http://gateway.test:5152");
-            if (environment is not null)
-            {
-                builder.UseEnvironment(environment);
-            }
-
-            builder.ConfigureTestServices(services =>
-                services.AddHttpClient("gateway").ConfigurePrimaryHttpMessageHandler(() => gateway));
-        });
-
-    private sealed record GatewayRequest(string Method, string Path, string? Authorization, string Body);
-
-    // AdminGateway simulado: emite pares numerados (access-1/refresh-1, access-2/refresh-2...) e responde /me com o
-    // administrador de teste. Cada rota pode ser substituída para simular recusa ou falha.
-    private sealed class FakeAdminGateway : HttpMessageHandler
-    {
-        private int _issued;
-
-        public ConcurrentQueue<GatewayRequest> Requests { get; } = new();
-
-        public TimeSpan AccessLifetime { get; set; } = TimeSpan.FromMinutes(15);
-
-        public Func<HttpRequestMessage, HttpResponseMessage>? Login { get; init; }
-
-        public Func<HttpRequestMessage, HttpResponseMessage>? Refresh { get; init; }
-
-        public Func<HttpRequestMessage, HttpResponseMessage>? Me { get; init; }
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
-            var path = request.RequestUri!.AbsolutePath;
-            Requests.Enqueue(new GatewayRequest(request.Method.Method, path, request.Headers.Authorization?.ToString(), body));
-
-            return path switch
-            {
-                "/api/v1/admin/identity/sessions" => Login?.Invoke(request) ?? Tokens(),
-                "/api/v1/admin/identity/sessions/refresh" => Refresh?.Invoke(request) ?? Tokens(),
-                "/api/v1/admin/identity/sessions/logout" => new HttpResponseMessage(HttpStatusCode.NoContent),
-                "/api/v1/admin/identity/me" => Me?.Invoke(request) ?? Json(new { id = "0199a3b2-7c4e-7d10-9f3a-5b6c7d8e9f01", email = AdminEmail, role = "Admin" }),
-                _ => new HttpResponseMessage(HttpStatusCode.NotFound),
-            };
+            // Fora de uma renderização, o NavigationManager do servidor sinaliza o redirecionamento por exceção.
+            Assert.EndsWith("/login", navigation.Location, StringComparison.Ordinal);
         }
 
-        private HttpResponseMessage Tokens()
-        {
-            var number = Interlocked.Increment(ref _issued);
-            var now = DateTimeOffset.UtcNow;
-            return Json(new
-            {
-                accessToken = $"access-{number}",
-                tokenType = "Bearer",
-                accessTokenExpiresAt = now + AccessLifetime,
-                refreshToken = $"refresh-{number}",
-                refreshTokenExpiresAt = now.AddDays(7),
-            });
-        }
-
-        private static HttpResponseMessage Json(object value) => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json"),
-        };
+        Assert.Equal("access-1", usedToken);
+        Assert.Equal(keeps, result is not null);
+        Assert.Equal(keeps, store.Contains(sessionKey));
     }
 }

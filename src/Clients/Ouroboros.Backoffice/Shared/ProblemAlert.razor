@@ -1,0 +1,31 @@
+@* Recusa ou indisponibilidade de uma chamada ao gateway: título (e detalhe) do ProblemDetails do serviço, sem
+   reescrever a mensagem; indisponibilidade em âmbar, com o traceId para suporte. Os parâmetros são os campos do
+   GatewayProblem, não o record: componentes Razor são públicos e não expõem tipos internos. *@
+<div class="o-alert @(Unavailable ? "o-alert--warning" : "o-alert--error")" role="alert">
+    <MudIcon Icon="@(Unavailable ? Icons.Material.Rounded.CloudOff : Icons.Material.Rounded.ErrorOutline)" Size="Size.Small" aria-hidden="true" />
+    <div>
+        <p class="o-alert__title">@Title</p>
+        @if (!Unavailable && !string.IsNullOrWhiteSpace(Detail))
+        {
+            <p class="o-alert__text">@Detail</p>
+        }
+        @if (Unavailable && !string.IsNullOrEmpty(TraceId))
+        {
+            <p class="o-alert__text">Identificador para suporte: <code class="o-mono">@TraceId</code></p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Detail { get; set; }
+
+    [Parameter]
+    public string? TraceId { get; set; }
+
+    [Parameter]
+    public bool Unavailable { get; set; }
+}
