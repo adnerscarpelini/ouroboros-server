@@ -2,7 +2,7 @@
 
 Referência visual do [backoffice](../../docs/architecture/backoffice.md), a interface do funcionário do banco. Os mockups mostram as telas iniciais e servem de guia para as issues que as implementam. Nomes, números e identificadores são ilustrativos; o comportamento autoritativo é o dos serviços e de suas issues.
 
-Os valores de cor, tipografia, raio e movimento **não são repetidos aqui**: a fonte da verdade são os tokens de [`wwwroot/app.css`](../../src/Clients/Ouroboros.WebClient/wwwroot/app.css) (`--o-*`) e a paleta MudBlazor de [`OuroborosTheme`](../../src/Clients/Ouroboros.WebClient/Shell/OuroborosTheme.cs), definidos pela [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124). Este documento descreve como esses tokens se combinam numa ferramenta de trabalho.
+Os valores de cor, tipografia, raio e movimento **não são repetidos aqui**: a fonte da verdade são os tokens de [`wwwroot/app.css`](../../src/Clients/Ouroboros.Backoffice/wwwroot/app.css) (`--o-*`) e a paleta MudBlazor de [`OuroborosTheme`](../../src/Clients/Ouroboros.Backoffice/Shell/OuroborosTheme.cs), definidos pela [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124). Este documento descreve como esses tokens se combinam numa ferramenta de trabalho.
 
 ## Telas iniciais
 

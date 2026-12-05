@@ -4,6 +4,10 @@
 
 Fintech fictícia e educacional em C#/.NET e PostgreSQL, cuja arquitetura aprovada é de microsserviços. O projeto desenvolve conhecimentos de domínio bancário, SOLID, Clean Architecture, segurança e operação de sistemas distribuídos, sem movimentar dinheiro real.
 
+![Página inicial do backoffice no tema escuro, com o título "Um banco que se reconstrói serviço a serviço" e o cartão do trace de um cadastro](docs/screenshots/home.png)
+
+> **[Veja a galeria de telas →](docs/screenshots/README.md)** Página inicial, arquitetura, pilares, página não encontrada, celular e tema claro.
+
 ## Arquitetura
 
 Cada serviço tem responsabilidade de negócio, processo e implantação próprios. Identity cuida de identidade e segurança; Notifications processa comunicações. Customers, Accounts, Transactions e o domínio financeiro só serão criados como serviços, em src/Services, quando houver funcionalidades aprovadas. Contas, saldo e lançamentos que exigem atomicidade pertencem à mesma fronteira financeira.
@@ -15,7 +19,7 @@ A organização definida para o monorepo é por serviços em src/Services. Servi
 A interface gráfica é o backoffice, a ferramenta do funcionário do banco: um cliente Blazor em src/Clients, com MudBlazor, que atende somente administradores e fala HTTP somente com o gateway administrativo, na rede interna. Ele é consumidor externo dos serviços e nunca acessa banco, broker ou código dos serviços. Os mockups das telas iniciais estão em [design/backoffice](design/backoffice/README.md).
 
 - [Arquitetura](docs/architecture/README.md).
-- [Backoffice](docs/architecture/backoffice.md): decisão, fronteiras e estrutura por serviço; [como executar](docs/development.md#executar-o-web-client).
+- [Backoffice](docs/architecture/backoffice.md): decisão, fronteiras e estrutura por serviço; [como executar](docs/development.md#executar-o-backoffice).
 - [Estrutura dos serviços](docs/architecture/module-structure.md).
 - [Estado de implementação](docs/implementation-status.md): disponibilidade e entregas pendentes.
 - [Executar o checkout atual](docs/development.md): SDK, banco, testes e comandos.

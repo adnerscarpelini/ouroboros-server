@@ -6,13 +6,13 @@ O Ouroboros era exercitado só por HTTP, testes e comandos. A [#121](https://git
 
 O risco de colocar uma interface no monorepo é ela virar atalho para o que a migração para microsserviços removeu: referência a assemblies dos serviços, leitura de banco alheio, publicação direta no broker ou regras de negócio duplicadas. Esta decisão define o backoffice como **consumidor externo dos serviços**, sujeito às mesmas fronteiras de qualquer cliente fora do sistema.
 
-A disponibilidade do projeto está no [estado de implementação](../implementation-status.md). A decisão vale desde a #132; o código acompanha em etapas: o projeto ainda se chama `Ouroboros.WebClient` e aponta para o gateway externo até a [#133](https://github.com/adnerscarpelini/ouroboros-server/issues/133), e a área autenticada chega com a [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134).
+A disponibilidade do projeto está no [estado de implementação](../implementation-status.md). A decisão vale desde a #132 e chegou ao código com a [#133](https://github.com/adnerscarpelini/ouroboros-server/issues/133), que renomeou o projeto para `Ouroboros.Backoffice` e o ligou ao `AdminGateway`; a área autenticada chega com a [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134).
 
 ## Decisão
 
 ### Papel
 
-- O backoffice é um **cliente de apresentação** com papel de BFF (Backend for Frontend), em `src/Clients` (`Ouroboros.Backoffice` a partir da #133), fora de `src/Services`.
+- O backoffice é um **cliente de apresentação** com papel de BFF (Backend for Frontend), em `src/Clients/Ouroboros.Backoffice`, fora de `src/Services`.
 - **Não é serviço:** não possui domínio, regras de negócio, banco de negócio, migrations nem contratos de integração próprios.
 - **Público:** somente `Admin`, os funcionários do banco, pelo [`AdminGateway`](hosts.md#gateways) e com a audiência `ouroboros-backoffice` ([autenticação](authentication.md#audiências-por-canal)). `Customer` não é atendido; uma interface para clientes será decisão própria.
 - **Rede administrativa.** O backoffice é implantado na mesma rede restrita do `AdminGateway` (loopback por padrão) e nunca fica voltado à internet ([camadas de proteção do backoffice](hosts.md#camadas-de-proteção-do-backoffice)). Por isso falar com o `AdminGateway` não o expõe: quem o chama está atrás da mesma restrição, o que resolve o motivo pelo qual a #121 deixou o `Admin` de fora.
@@ -23,7 +23,7 @@ O backoffice **nunca ultrapassa as fronteiras dos serviços**. Ele se comporta c
 
 | Permitido | Proibido |
 | --- | --- |
-| HTTP para o gateway do seu público, por uma única URL base configurável ([`Ouroboros.AdminGateway.Api`](../../src/Gateways/Ouroboros.AdminGateway.Api); até a #133, o gateway externo) | URL direta de serviço, inclusive em desenvolvimento; o gateway externo depois da #133 |
+| HTTP para o gateway do seu público, por uma única URL base configurável ([`Ouroboros.AdminGateway.Api`](../../src/Gateways/Ouroboros.AdminGateway.Api)) | URL direta de serviço, inclusive em desenvolvimento; o gateway externo |
 | Referência ao projeto `Ouroboros.Observability` | Referência a projetos de `src/Services`, `Ouroboros.BuildingBlocks`, `Ouroboros.Messaging` ou `Ouroboros.Hosting` |
 | Pacotes de UI, HTTP e autenticação por cookie | EF Core, Npgsql, RabbitMQ.Client e qualquer `ConnectionStrings` |
 | Modelos HTTP próprios, espelhando os contratos públicos | `Contracts` dos serviços: são fronteiras de DI internas do proprietário ([estrutura](module-structure.md#visibilidade-dos-tipos)), não schemas HTTP |
@@ -55,9 +55,9 @@ O backoffice **nunca ultrapassa as fronteiras dos serviços**. Ele se comporta c
 Um único projeto, organizado por funcionalidade, com as pastas de `Features` nomeadas pelos serviços do backend. Quem conhece `src/Services/Identity` encontra as telas em `Features/Identity`.
 
 ```text
-src/Clients/Ouroboros.WebClient/
-  Program.cs              # ponto de entrada; a composição fica em WebClientHost.cs
-  WebClientHost.cs        # composição: infraestrutura, Add<Serviço>Feature(), MudBlazor e pipeline
+src/Clients/Ouroboros.Backoffice/
+  Program.cs              # ponto de entrada; a composição fica em BackofficeHost.cs
+  BackofficeHost.cs       # composição: infraestrutura, Add<Serviço>Feature(), MudBlazor e pipeline
   _Imports.razor          # usings dos componentes, válidos em todas as pastas
   Components/             # App.razor e Routes.razor, exigidos pelo Blazor
   Shell/                  # layout, navegação, rodapé, tema, página inicial (Landing/), erros e reconexão
@@ -79,7 +79,7 @@ src/Clients/Ouroboros.WebClient/
 | `Infrastructure` | A própria `Infrastructure`, bibliotecas HTTP e de autenticação, `Ouroboros.Observability` | `Features`, `Shared`, `Shell` e `Components` |
 | `Shell` | `Shared`, `Infrastructure`, `Components` e rotas em texto para o menu | Tipos de `Features` |
 | `Components` | Todas as áreas (`App` e `Routes` montam o roteador e o layout) | Nenhuma restrição de área |
-| `WebClientHost.cs` e `Program.cs` | `Add<Serviço>Feature()` e a infraestrutura | Lógica de tela |
+| `BackofficeHost.cs` e `Program.cs` | `Add<Serviço>Feature()` e a infraestrutura | Lógica de tela |
 
 Não existem outras pastas de código: um namespace fora dessas áreas é recusado, para que uma pasta nova não sirva de ponte entre `Features`. A área vem do namespace, então o namespace de cada arquivo C# é o da sua pasta, e os componentes Razor não usam `@namespace`.
 
@@ -87,34 +87,35 @@ Não existem outras pastas de código: um namespace fora dessas áreas é recusa
 - **Pasta só para serviço existente.** Uma pasta em `Features` existe quando o serviço expõe HTTP pelo gateway e tem telas. Hoje, apenas Identity; Notifications não tem API de negócio. Pastas de Customers ou da fronteira financeira só surgem quando esses serviços existirem, como na [criação de serviços](module-structure.md#criação-de-novos-serviços).
 - **Isolamento entre serviços.** Uma tela usa um único serviço, como `type.cross-service` nos serviços ([dependências](layer-dependencies.md#regras-de-tipo)). Telas que combinem dados de mais de um serviço não são permitidas até uma decisão própria (área de composição explícita ou agregação no gateway).
 - **Rotas com prefixo do serviço** (`/identity/...`), mostrando o dono da tela como as rotas da API (`/api/v1/identity/...`).
-- **Visibilidade.** Clientes HTTP, modelos e serviços do backoffice são `internal` por padrão. Componentes Razor são `public` porque o compilador os gera assim; é a exceção documentada. O marcador `WebClientEntryPoint` também é público, só para os testes (`WebApplicationFactory`), como nos gateways.
+- **Visibilidade.** Clientes HTTP, modelos e serviços do backoffice são `internal` por padrão. Componentes Razor são `public` porque o compilador os gera assim; é a exceção documentada. O marcador `BackofficeEntryPoint` também é público, só para os testes (`WebApplicationFactory`), como nos gateways.
 - **Pastas criadas sob demanda.** `Shared` e as subpastas de `Features/Identity` (`Pages`, `Client`, `Models`) surgem com o primeiro componente ou tela que as use; hoje `Features/Identity` tem apenas o ponto de composição `AddIdentityFeature()`.
 
 ### Identidade visual
 
 A [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124) define a identidade visual: tema escuro como padrão, acento laranja e Inter. Ela nasceu para a vitrine do projeto; a [#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132) mantém tokens, contraste, foco, tipografia e tema, e troca o layout de vitrine pelo de uma ferramenta de trabalho.
 
-- **Tokens.** Cores, superfícies, bordas, raios, sombras e durações são custom properties em [`wwwroot/app.css`](../../src/Clients/Ouroboros.WebClient/wwwroot/app.css), com um conjunto para `[data-theme="dark"]` (padrão) e outro para `[data-theme="light"]`. [`OuroborosTheme`](../../src/Clients/Ouroboros.WebClient/Shell/OuroborosTheme.cs) repete os valores na paleta MudBlazor, para que menus e popovers da biblioteca sigam a mesma identidade.
+- **Tokens.** Cores, superfícies, bordas, raios, sombras e durações são custom properties em [`wwwroot/app.css`](../../src/Clients/Ouroboros.Backoffice/wwwroot/app.css), com um conjunto para `[data-theme="dark"]` (padrão) e outro para `[data-theme="light"]`. [`OuroborosTheme`](../../src/Clients/Ouroboros.Backoffice/Shell/OuroborosTheme.cs) repete os valores na paleta MudBlazor, para que menus e popovers da biblioteca sigam a mesma identidade.
 - **Acento `#ff6200` e contraste (WCAG 2.2 AA).** Texto branco sobre esse laranja fica em torno de 3:1, abaixo dos 4,5:1 exigidos para texto normal; por isso os botões de acento usam texto quase preto (cerca de 6,6:1). O acento em texto usa `#ff7a26` no tema escuro (cerca de 7,6:1) e `#c2410c` no claro (cerca de 5:1 sobre `#fafafa`); sobre fundos tingidos de laranja, como o selo do destaque, o tema claro usa `#9a3412`. `#ff6200` como texto aparece só em elementos grandes ou decorativos, como o ponto da marca e o início do gradiente do título.
 - **Foco visível.** Todo link e botão mostra contorno de 2 px no acento (`#ff6200` no escuro, `#c2410c` no claro, ambos acima de 3:1). A regra tem especificidade maior que o `outline: none` do MudBlazor, inclusive nos itens do menu compacto.
-- **Tipografia.** Inter variável servida pelo próprio backoffice ([`wwwroot/fonts`](../../src/Clients/Ouroboros.WebClient/wwwroot/fonts), licença SIL OFL 1.1 junto do arquivo), com títulos em tamanho fluido (`clamp()`). Nenhuma fonte vem de CDN em tempo de execução.
-- **Tema.** [`js/ouroboros.js`](../../src/Clients/Ouroboros.WebClient/wwwroot/js/ouroboros.js) é carregado no `<head>` e aplica o tema antes da primeira pintura: a escolha salva no `localStorage` do navegador ou, na primeira visita, `prefers-color-scheme`. O botão claro/escuro grava a escolha, e a cor da barra do navegador (`theme-color`) acompanha o tema; não há cookie nem estado no servidor.
-- **Layout implementado.** Navegação fixa e translúcida no topo, com menu compacto (MudBlazor) abaixo de 768 px; não há menu lateral enquanto não existir área logada. Página inicial em [`Shell/Landing`](../../src/Clients/Ouroboros.WebClient/Shell/Landing): destaque com o cartão de um trace de cadastro, fluxo da arquitetura, *bento grid* dos pilares e chamada final. Os textos descrevem apenas fatos documentados, sem métricas que envelheçam.
+- **Tipografia.** Inter variável servida pelo próprio backoffice ([`wwwroot/fonts`](../../src/Clients/Ouroboros.Backoffice/wwwroot/fonts), licença SIL OFL 1.1 junto do arquivo), com títulos em tamanho fluido (`clamp()`). Nenhuma fonte vem de CDN em tempo de execução.
+- **Tema.** [`js/ouroboros.js`](../../src/Clients/Ouroboros.Backoffice/wwwroot/js/ouroboros.js) é carregado no `<head>` e aplica o tema antes da primeira pintura: a escolha salva no `localStorage` do navegador ou, na primeira visita, `prefers-color-scheme`. O botão claro/escuro grava a escolha, e a cor da barra do navegador (`theme-color`) acompanha o tema; não há cookie nem estado no servidor.
+- **Layout implementado.** Navegação fixa e translúcida no topo, com menu compacto (MudBlazor) abaixo de 768 px; não há menu lateral enquanto não existir área logada. Página inicial em [`Shell/Landing`](../../src/Clients/Ouroboros.Backoffice/Shell/Landing): destaque com o cartão de um trace de cadastro, fluxo da arquitetura, *bento grid* dos pilares e chamada final. Os textos descrevem apenas fatos documentados, sem métricas que envelheçam.
 - **Layout do backoffice ([#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132)).** A vitrine dá lugar à tela de login, e a área autenticada usa menu lateral agrupado por serviço do backend, na mesma ordem de `Features/<Serviço>`, com cabeçalho de página, cartões, tabelas e painel de detalhe. Ações que o serviço protege com reautenticação pedem a senha atual no próprio painel. O padrão e os mockups das telas iniciais estão em [`design/backoffice`](../../design/backoffice); os valores de cor e tipografia continuam vindo dos tokens acima.
 - **Movimento.** A entrada das seções ao rolar usa animações guiadas pela rolagem em CSS (`animation-timeline: view()`), sem JavaScript: o conteúdo nunca depende do circuito Blazor para aparecer, e navegadores sem suporte mostram tudo sem animação. Com `prefers-reduced-motion: reduce`, animações, atrasos e transições são desligados. O destaque do topo não tem animação de entrada.
-- **Logo.** [`img/logo-mark.png`](../../src/Clients/Ouroboros.WebClient/wwwroot/img/logo-mark.png) e o favicon derivam do `logo.png` da raiz, com o branco removido por *color to alpha* na resolução original (sem halo nas bordas), para funcionar nos dois temas.
+- **Logo.** [`img/logo-mark.png`](../../src/Clients/Ouroboros.Backoffice/wwwroot/img/logo-mark.png) e o favicon derivam do `logo.png` da raiz, com o branco removido por *color to alpha* na resolução original (sem halo nas bordas), para funcionar nos dois temas.
 
 ### Execução, configuração e saúde
 
-- Configuração na seção `WebClient`: `Gateway:BaseUrl` (origem do gateway, sem credenciais, caminho, query ou fragmento), `Gateway:Timeout` (até 30 segundos) e `DataProtection:KeysPath`. Valores inválidos, ou qualquer `ConnectionStrings`, impedem a subida com `OptionsValidationException` ([`WebClientOptionsValidator`](../../src/Clients/Ouroboros.WebClient/Infrastructure/WebClientOptionsValidator.cs)).
+- Configuração na seção `Backoffice`: `Gateway:BaseUrl` (origem do `AdminGateway`, sem credenciais, caminho, query ou fragmento; padrão `http://127.0.0.1:5152`), `Gateway:Timeout` (até 30 segundos) e `DataProtection:KeysPath`. Valores inválidos, ou qualquer `ConnectionStrings`, impedem a subida com `OptionsValidationException` ([`BackofficeOptionsValidator`](../../src/Clients/Ouroboros.Backoffice/Infrastructure/BackofficeOptionsValidator.cs)).
+- O Kestrel escuta em loopback por padrão (`Kestrel:Endpoints:Http:Url` = `http://127.0.0.1:5161`), coerente com a rede administrativa. Só o container do Compose troca para a interface do container, com a porta publicada apenas no loopback do host.
 - Um único `HttpClient` nomeado (`gateway`) aponta para essa origem; o `traceparent` da requisição segue nas chamadas.
-- `/health/live` responde sem consultar o gateway; `/health/ready` e `/health` consultam o `/health/ready` do gateway, com prazo de 2 segundos, e respondem apenas `{"status":"Healthy"}` ou `{"status":"Unhealthy"}`, como os serviços. O backoffice não referencia `Ouroboros.Hosting`, que reúne mecanismos das APIs dos serviços, e mantém a própria versão desses endpoints ([`WebClientHealthEndpoints`](../../src/Clients/Ouroboros.WebClient/Infrastructure/WebClientHealthEndpoints.cs)).
-- Porta `5161` no desenvolvimento e no container; no Compose, profile `webclient` com volume `web-client-keys` para as chaves de Data Protection ([operação](../development.md#executar-o-web-client)).
-- A partir da #133, a seção de configuração passa a `Backoffice`, o destino padrão é o `AdminGateway` (porta `5152`) e o Compose sobe o backoffice junto do gateway administrativo.
+- `/health/live` responde sem consultar o gateway; `/health/ready` e `/health` consultam o `/health/ready` do gateway, com prazo de 2 segundos, e respondem apenas `{"status":"Healthy"}` ou `{"status":"Unhealthy"}`, como os serviços. O backoffice não referencia `Ouroboros.Hosting`, que reúne mecanismos das APIs dos serviços, e mantém a própria versão desses endpoints ([`BackofficeHealthEndpoints`](../../src/Clients/Ouroboros.Backoffice/Infrastructure/BackofficeHealthEndpoints.cs)).
+- Porta `5161` no desenvolvimento e no container; no Compose, serviço e profile `backoffice`, dependente do `admin-gateway`, com volume `backoffice-keys` para as chaves de Data Protection ([operação](../development.md#executar-o-backoffice)).
+- No Compose, o `admin-gateway` compartilha a rede do `identity-api` para alcançar o listener administrativo em loopback; por isso o backoffice o chama em `http://identity-api:5152`. O backoffice não recebe o endereço do gateway externo.
 
 ### Verificação
 
-As regras desta decisão são verificadas pelos testes de arquitetura ([dependências](layer-dependencies.md#web-client)):
+As regras desta decisão são verificadas pelos testes de arquitetura ([dependências](layer-dependencies.md#backoffice)):
 
 | Garantia | Regra ou teste |
 | --- | --- |
@@ -123,8 +124,8 @@ As regras desta decisão são verificadas pelos testes de arquitetura ([dependê
 | Nenhum tipo de serviço, executável, banco ou broker usado no código | `type.client-backend-dependency` |
 | Um `Features/<Serviço>` não usa outro | `type.client-cross-feature` |
 | `Shared`, `Infrastructure` e `Shell` respeitam a tabela de pastas | `type.client-area` |
-| Nenhum código fora das áreas conhecidas; namespace igual à pasta, sem `@namespace` nos componentes | `type.client-unknown-area` e `Web_client_namespaces_match_their_folders` |
-| Subida recusada com gateway inválido ou connection strings; health sanitizado; Dockerfile não-root versionado; Compose sem banco, broker ou serviços; imagem na CI | [`WebClientArchitectureTests`](../../tests/Ouroboros.ArchitectureTests/WebClientArchitectureTests.cs) |
+| Nenhum código fora das áreas conhecidas; namespace igual à pasta, sem `@namespace` nos componentes | `type.client-unknown-area` e `Backoffice_namespaces_match_their_folders` |
+| Subida recusada com gateway inválido ou connection strings; health sanitizado; loopback e `AdminGateway` como padrões; Dockerfile não-root versionado; Compose sem banco, broker ou gateway externo, com destino derivado do `admin-gateway`; imagem na CI | [`BackofficeArchitectureTests`](../../tests/Ouroboros.ArchitectureTests/BackofficeArchitectureTests.cs) |
 
 ## Alternativas consideradas
 
@@ -160,6 +161,6 @@ As regras desta decisão são verificadas pelos testes de arquitetura ([dependê
 
 ## Origem
 
-[#121](https://github.com/adnerscarpelini/ouroboros-server/issues/121) (decisão de arquitetura e fronteiras do web client), [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122) (projeto, health, imagem, Compose e regras de arquitetura), [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124) (identidade visual) e [#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132) (redefinição como backoffice administrativo e padrão visual).
+[#121](https://github.com/adnerscarpelini/ouroboros-server/issues/121) (decisão de arquitetura e fronteiras do web client), [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122) (projeto, health, imagem, Compose e regras de arquitetura), [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124) (identidade visual) [#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132) (redefinição como backoffice administrativo e padrão visual) e [#133](https://github.com/adnerscarpelini/ouroboros-server/issues/133) (renome para `Ouroboros.Backoffice` e ligação ao `AdminGateway`).
 
 [Voltar à arquitetura](README.md)
