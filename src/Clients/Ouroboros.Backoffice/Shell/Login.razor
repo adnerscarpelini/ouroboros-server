@@ -1,0 +1,110 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout PublicLayout
+@using System.ComponentModel.DataAnnotations
+@using Ouroboros.Backoffice.Infrastructure
+@using Ouroboros.Backoffice.Infrastructure.Session
+@inject BackofficeSignIn SignIn
+@inject NavigationManager Navigation
+
+<PageTitle>Entrar · Ouroboros Backoffice</PageTitle>
+
+<section class="o-login" aria-labelledby="login-title">
+    <div class="o-login__card">
+        <BrandMark />
+
+        <div class="o-login__head">
+            <h1 id="login-title" class="o-login__title">Entrar no backoffice</h1>
+            <p class="o-login__lead">Acesso dos funcionários do banco, com a conta de administrador.</p>
+        </div>
+
+        @if (_problem is not null)
+        {
+            <div class="o-alert @(_problem.IsUnavailable ? "o-alert--warning" : "o-alert--error")" role="alert">
+                <MudIcon Icon="@(_problem.IsUnavailable ? Icons.Material.Rounded.CloudOff : Icons.Material.Rounded.ErrorOutline)" Size="Size.Small" aria-hidden="true" />
+                <div>
+                    <p class="o-alert__title">@_problem.Title</p>
+                    @if (_problem.IsUnavailable && !string.IsNullOrEmpty(_problem.TraceId))
+                    {
+                        <p class="o-alert__text">Identificador para suporte: <code class="o-mono">@_problem.TraceId</code></p>
+                    }
+                </div>
+            </div>
+        }
+
+        <EditForm Model="Input!" FormName="login" OnValidSubmit="SignInAsync" method="post" class="o-form" novalidate>
+            <DataAnnotationsValidator />
+
+            <div class="o-field">
+                <label class="o-field__label" for="login-email">E-mail</label>
+                <InputText id="login-email" class="o-field__input" type="email" autocomplete="username" spellcheck="false"
+                           @bind-Value="Input!.Email" />
+                <ValidationMessage For="() => Input!.Email" class="o-field__error" />
+            </div>
+
+            <div class="o-field">
+                <label class="o-field__label" for="login-password">Senha</label>
+                <InputText id="login-password" class="o-field__input" type="password" autocomplete="current-password"
+                           @bind-Value="Input!.Password" />
+                <ValidationMessage For="() => Input!.Password" class="o-field__error" />
+            </div>
+
+            <button type="submit" class="o-btn o-btn--primary o-btn--block">Entrar</button>
+        </EditForm>
+
+        <p class="o-login__channel">
+            <span class="o-dot" aria-hidden="true"></span>
+            Rede administrativa · AdminGateway
+        </p>
+    </div>
+</section>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private LoginInput? Input { get; set; }
+
+    [SupplyParameterFromQuery(Name = BackofficeSessionDefaults.ReturnUrlParameter)]
+    private string? ReturnUrl { get; set; }
+
+    private GatewayProblem? _problem;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new LoginInput();
+
+        // Quem já tem sessão não vê o formulário de novo.
+        if (HttpMethods.IsGet(HttpContext.Request.Method) && BackofficeSessionDefaults.SessionKeyOf(HttpContext.User) is not null)
+        {
+            Navigation.NavigateTo(BackofficeSessionDefaults.LocalPathOrHome(ReturnUrl));
+        }
+    }
+
+    private async Task SignInAsync()
+    {
+        _problem = await SignIn.SignInAsync(HttpContext, Input!.Email, Input.Password);
+
+        // A senha nunca volta no HTML da resposta, nem após uma recusa.
+        Input.Password = string.Empty;
+        if (_problem is null)
+        {
+            Navigation.NavigateTo(BackofficeSessionDefaults.LocalPathOrHome(ReturnUrl));
+        }
+    }
+
+    // Validação de conveniência, nos limites do contrato do login (docs/identity/login.md). A resposta autoritativa,
+    // inclusive a mensagem genérica de credencial inválida, é a do serviço.
+    private sealed class LoginInput
+    {
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [MaxLength(254, ErrorMessage = "O e-mail tem no máximo 254 caracteres.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a senha.")]
+        [MaxLength(1024, ErrorMessage = "A senha tem no máximo 1024 caracteres.")]
+        public string Password { get; set; } = string.Empty;
+    }
+}

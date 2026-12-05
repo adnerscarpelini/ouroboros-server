@@ -1,9 +1,39 @@
 @page "/"
-@using Ouroboros.Backoffice.Shell.Landing
 
-<PageTitle>Ouroboros · Fintech educacional em microsserviços</PageTitle>
+<PageTitle>Início · Ouroboros Backoffice</PageTitle>
 
-<HeroSection />
-<ArchitectureSection />
-<PillarsSection />
-<ClosingSection />
+<header class="o-page-header">
+    <p class="o-page-header__trail">Backoffice <span aria-hidden="true">/</span> Início</p>
+    <h1 class="o-page-header__title">Boas-vindas ao backoffice</h1>
+    <p class="o-page-header__lead">
+        As áreas administrativas aparecem no menu lateral, agrupadas pelo serviço do backend que as atende, à medida que
+        são entregues.
+    </p>
+</header>
+
+<section class="o-panel" aria-labelledby="sessao-title">
+    <h2 id="sessao-title" class="o-panel__title">Como esta sessão funciona</h2>
+    <ul class="o-facts">
+        <li class="o-fact">
+            <MudIcon Icon="@Icons.Material.Rounded.AdminPanelSettings" Size="Size.Small" aria-hidden="true" />
+            <div>
+                <p class="o-fact__title">Somente administradores</p>
+                <p class="o-fact__text">O login usa o canal administrativo de Identity, pelo AdminGateway, que aceita apenas contas Admin.</p>
+            </div>
+        </li>
+        <li class="o-fact">
+            <MudIcon Icon="@Icons.Material.Rounded.Lock" Size="Size.Small" aria-hidden="true" />
+            <div>
+                <p class="o-fact__title">Tokens no servidor</p>
+                <p class="o-fact__text">O navegador guarda só o cookie do backoffice. Os tokens ficam no servidor e são renovados antes de expirar.</p>
+            </div>
+        </li>
+        <li class="o-fact">
+            <MudIcon Icon="@Icons.Material.Rounded.VerifiedUser" Size="Size.Small" aria-hidden="true" />
+            <div>
+                <p class="o-fact__title">Decisões no serviço</p>
+                <p class="o-fact__text">Cada ação é autorizada pelo serviço dono dos dados; o backoffice mostra a resposta dele.</p>
+            </div>
+        </li>
+    </ul>
+</section>

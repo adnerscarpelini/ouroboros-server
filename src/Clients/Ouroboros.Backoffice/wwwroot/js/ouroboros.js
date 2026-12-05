@@ -1,4 +1,4 @@
-// Tema e brilho dos cartões. Carregado no <head>, de forma síncrona, para aplicar o tema antes da
+// Tema claro/escuro. Carregado no <head>, de forma síncrona, para aplicar o tema antes da
 // primeira pintura (sem flash). A preferência fica só no navegador (localStorage), sem cookie nem servidor.
 (() => {
     const storageKey = "ouroboros-theme";
@@ -29,18 +29,6 @@
             apply(event.matches ? "light" : "dark");
         }
     });
-
-    // Brilho que acompanha o ponteiro nos cartões (só posição; sem animação contínua).
-    document.addEventListener("pointermove", (event) => {
-        const card = event.target instanceof Element ? event.target.closest(".o-card") : null;
-        if (!card) {
-            return;
-        }
-
-        const bounds = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${event.clientX - bounds.left}px`);
-        card.style.setProperty("--my", `${event.clientY - bounds.top}px`);
-    }, { passive: true });
 
     window.ouroboros = {
         theme: {

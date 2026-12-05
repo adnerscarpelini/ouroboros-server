@@ -4,9 +4,9 @@
 
 Fintech fictícia e educacional em C#/.NET e PostgreSQL, cuja arquitetura aprovada é de microsserviços. O projeto desenvolve conhecimentos de domínio bancário, SOLID, Clean Architecture, segurança e operação de sistemas distribuídos, sem movimentar dinheiro real.
 
-![Página inicial do backoffice no tema escuro, com o título "Um banco que se reconstrói serviço a serviço" e o cartão do trace de um cadastro](docs/screenshots/home.png)
+![Backoffice no tema escuro, com o menu lateral, o administrador da sessão e a página inicial "Boas-vindas ao backoffice"](docs/screenshots/home.png)
 
-> **[Veja a galeria de telas →](docs/screenshots/README.md)** Página inicial, arquitetura, pilares, página não encontrada, celular e tema claro.
+> **[Veja a galeria de telas →](docs/screenshots/README.md)** Login, login recusado, layout autenticado, celular, tema claro e página não encontrada.
 
 ## Arquitetura
 

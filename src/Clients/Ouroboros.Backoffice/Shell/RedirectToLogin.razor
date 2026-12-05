@@ -1,0 +1,15 @@
+@using Ouroboros.Backoffice.Infrastructure.Session
+@inject NavigationManager Navigation
+
+@code {
+    // Navegação no circuito para uma rota interna sem sessão: recarrega no login, guardando o destino. A recarga também
+    // apaga um cookie cuja sessão já não existe no store.
+    protected override void OnInitialized()
+    {
+        var returnUrl = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        var target = returnUrl == "/"
+            ? BackofficeSessionDefaults.LoginPath
+            : $"{BackofficeSessionDefaults.LoginPath}?{BackofficeSessionDefaults.ReturnUrlParameter}={Uri.EscapeDataString(returnUrl)}";
+        Navigation.NavigateTo(target, forceLoad: true);
+    }
+}

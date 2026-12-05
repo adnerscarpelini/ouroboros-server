@@ -890,7 +890,7 @@ dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-class "*Gatew
 
 ## Executar o backoffice
 
-O backoffice `Ouroboros.Backoffice`, em `src/Clients/`, é a interface do funcionário do banco: Blazor Interactive Server com MudBlazor, que fala HTTP somente com o gateway administrativo (`AdminGateway`), sem banco, broker ou referência aos serviços ([decisão e fronteiras](architecture/backoffice.md)). O projeto nasceu como web client na [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122), foi redefinido como backoffice pela [#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132) e renomeado e ligado ao `AdminGateway` pela [#133](https://github.com/adnerscarpelini/ouroboros-server/issues/133). Ainda não há telas autenticadas; a página inicial, o layout, o tema e as páginas de erro são servidos pelo próprio backoffice.
+O backoffice `Ouroboros.Backoffice`, em `src/Clients/`, é a interface do funcionário do banco: Blazor Interactive Server com MudBlazor, que fala HTTP somente com o gateway administrativo (`AdminGateway`), sem banco, broker ou referência aos serviços ([decisão e fronteiras](architecture/backoffice.md)). O projeto nasceu como web client na [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122), foi redefinido como backoffice pela [#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132) renomeado e ligado ao `AdminGateway` pela [#133](https://github.com/adnerscarpelini/ouroboros-server/issues/133) e ganhou login administrativo, sessão BFF e layout autenticado na [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134) ([sessão](architecture/backoffice.md#sessão-bff)). Entre com um usuário `Admin`, criado pelo `create-admin` ([Criar o primeiro administrador](identity/first-admin.md)); um `Customer` é recusado como credencial inválida.
 
 | Chave | Padrão | Finalidade |
 | --- | --- | --- |
@@ -909,14 +909,14 @@ Suba a API de Identity e o gateway administrativo ([Executar os gateways externo
 dotnet run --project src/Clients/Ouroboros.Backoffice
 ```
 
-O backoffice escuta em `http://127.0.0.1:5161`. A página inicial abre mesmo com o gateway parado; nesse caso só a prontidão fica `Unhealthy`:
+O backoffice escuta em `http://127.0.0.1:5161`; sem sessão, qualquer rota interna leva a `/login`. A tela de login abre mesmo com o gateway parado (entrar mostra "Serviço indisponível" com o `traceId`), e só a prontidão fica `Unhealthy`:
 
 ```powershell
 Invoke-RestMethod -Uri http://127.0.0.1:5161/health/live
 (Invoke-WebRequest -Uri http://127.0.0.1:5161/health/ready -SkipHttpErrorCheck).Content
 ```
 
-`/health/live` não depende do gateway. `/health/ready` e `/health` consultam o `/health/ready` do `AdminGateway` (que reflete o listener administrativo de Identity) com prazo de 2 segundos e respondem só `{"status":"Healthy"}` ou `{"status":"Unhealthy"}`, sem endereços nem mensagens de erro. Fora de `Development`, os assets estáticos dos pacotes (MudBlazor e `_framework`) só existem depois do `dotnet publish`; para `dotnet run`, mantenha o perfil de desenvolvimento.
+`/health/live` não depende do gateway. `/health/ready` e `/health` consultam o `/health/ready` do `AdminGateway` (que reflete o listener administrativo de Identity) com prazo de 2 segundos e respondem só `{"status":"Healthy"}` ou `{"status":"Unhealthy"}`, sem endereços nem mensagens de erro. Em `Development`, o cookie da sessão segue o esquema da requisição (sem `Secure` em `http`); nos demais ambientes é sempre `Secure`, o que os navegadores aceitam em `http://localhost` e `http://127.0.0.1`, mas não num endereço HTTP de outra máquina. O Compose sobe o backoffice em `Development`, salvo se `ASPNETCORE_ENVIRONMENT` disser outro ambiente. Fora de `Development`, os assets estáticos dos pacotes (MudBlazor e `_framework`) só existem depois do `dotnet publish`; para `dotnet run`, mantenha o perfil de desenvolvimento.
 
 ### Executar com Docker Compose (`--profile backoffice`)
 
@@ -931,13 +931,16 @@ O `admin-gateway` compartilha a rede do `identity-api` (`network_mode: "service:
 
 O container roda como o usuário não-root `1654`, escuta em `5161` na interface do container, publicado só em loopback no host (`BACKOFFICE_PORT`), e guarda as chaves de Data Protection no volume `backoffice-keys`, cujo dono é ajustado pelo serviço `backoffice-volume-init`. Não recebe connection strings, chaves dos serviços nem acesso ao gateway externo.
 
-Ao atualizar um ambiente que já rodava o antigo serviço `web-client`, ele fica órfão no projeto Compose; remova-o com `docker compose --profile gateways --profile backoffice up -d --remove-orphans`. O volume antigo `web-client-keys` não é mais usado: as chaves novas nascem em `backoffice-keys` e os cookies emitidos antes deixam de valer, o que não afeta nada enquanto não houver sessão no backoffice.
+Ao atualizar um ambiente que já rodava o antigo serviço `web-client`, ele fica órfão no projeto Compose; remova-o com `docker compose --profile gateways --profile backoffice up -d --remove-orphans`. O volume antigo `web-client-keys` não é mais usado: as chaves novas nascem em `backoffice-keys` e os cookies emitidos antes deixam de valer. Reiniciar o container também encerra as sessões, porque os tokens ficam em memória: quem estava logado volta ao login.
 
 ### Verificar os testes do backoffice
 
 ```powershell
 # Fronteiras do projeto e das pastas, subida, health, loopback, Dockerfile, Compose (destino AdminGateway) e CI (sem Docker)
 dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*BackofficeArchitectureTests"
+
+# Login, cookie, renovação, logout, recusa e indisponibilidade contra um AdminGateway simulado (sem Docker)
+dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*BackofficeSessionTests"
 
 # Regras aplicadas a cenários controlados, inclusive as do backoffice
 dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*DependencyRuleScenarioTests"
