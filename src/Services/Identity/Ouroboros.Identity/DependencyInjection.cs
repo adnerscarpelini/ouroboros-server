@@ -79,6 +79,8 @@ public static class DependencyInjection
         services.AddScoped<IAdminInvitationStore, AdminInvitationStore>();
         services.AddScoped<IInviteAdmin, InviteAdmin>();
         services.AddScoped<ICompleteAdminInvitation, CompleteAdminInvitation>();
+        services.AddScoped<IListAdminInvitations, ListAdminInvitations>();
+        services.AddScoped<IAdminInvitationListReader, AdminInvitationListReader>();
         services.AddScoped<IRegisterApiClient, RegisterApiClient>();
         services.AddScoped<IGetApiClient, GetApiClient>();
         services.AddScoped<IDeactivateApiClient, DeactivateApiClient>();
