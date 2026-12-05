@@ -142,6 +142,14 @@ public sealed class GatewayIntegrationTests(PostgresFixture postgres) : Integrat
             historyRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminAccessToken);
             using var historyResponse = await client.SendAsync(historyRequest, Cancellation);
             Assert.Equal(HttpStatusCode.OK, historyResponse.StatusCode);
+            using var invitations = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/identity/admin-invitations?limit=1");
+            invitations.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminAccessToken);
+            using var invitationsResponse = await client.SendAsync(invitations, Cancellation);
+            Assert.Equal(HttpStatusCode.OK, invitationsResponse.StatusCode);
+            using var invitationsWrongRole = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/identity/admin-invitations");
+            invitationsWrongRole.Headers.Authorization = new AuthenticationHeaderValue("Bearer", wrongRoleAdminAudienceToken);
+            using var invitationsRefused = await client.SendAsync(invitationsWrongRole, Cancellation);
+            Assert.Equal(HttpStatusCode.Forbidden, invitationsRefused.StatusCode);
             using var wrongRole = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/settings/parameters");
             wrongRole.Headers.Authorization = new AuthenticationHeaderValue("Bearer", wrongRoleAdminAudienceToken);
             using var refused = await client.SendAsync(wrongRole, Cancellation);
@@ -149,6 +157,8 @@ public sealed class GatewayIntegrationTests(PostgresFixture postgres) : Integrat
         }
         using var parametersOnExternal = await externalGatewayClient.GetAsync("/api/v1/admin/settings/parameters", Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, parametersOnExternal.StatusCode);
+        using var invitationsOnExternal = await externalGatewayClient.GetAsync("/api/v1/admin/identity/admin-invitations", Cancellation);
+        Assert.Equal(HttpStatusCode.NotFound, invitationsOnExternal.StatusCode);
 
         using var updateParameter = new HttpRequestMessage(HttpMethod.Put, "/api/v1/admin/settings/parameters/Identity:Lockout:MaxFailedAttempts")
         {

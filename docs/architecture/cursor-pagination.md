@@ -32,6 +32,10 @@ O escopo é o prefixo `identity:parameter-history:v1:changed-at-desc:id-desc:` s
 
 O campo opcional `ChangedAt` foi acrescentado à versão 1: cursores antigos da listagem, sem esse campo, continuam compatíveis. No histórico, a data é obrigatória e somente UTC (offset zero) é aceita. Cursores sem data, com data inválida ou não UTC, de outra chave ou da listagem são recusados com `400`. O sentido inverso, cursor de histórico usado na listagem, também é recusado pelo escopo. O limite permanece fora do cursor, permitindo mudar o tamanho da página.
 
+### Convites de administrador
+
+A [#136](https://github.com/adnerscarpelini/ouroboros-server/issues/136) reutiliza o envelope e o `ParameterCursor` na [listagem de convites](../identity/admin-invitations.md#listagem-administrativa), com ordenação `CreatedAt DESC, ExternalId DESC`. O campo `ChangedAt` do cursor guarda o instante de criação, obrigatório e em UTC. O escopo é `identity:admin-invitations:v1:created-at-desc:id-desc:` seguido do filtro de estado (ou `all`): um cursor só continua a mesma consulta, e trocar o filtro exige começar sem `after`.
+
 ## Camadas e verificação
 
 [`ListParameters`](../../src/Services/Identity/Ouroboros.Identity/Application/Parameters/ListParameters.cs) valida a página, monta o envelope e usa a porta interna `IParameterListReader`. [`ParameterListReader`](../../src/Services/Identity/Ouroboros.Identity/Infrastructure/Persistence/ParameterListReader.cs) aplica filtro, ordenação, limite e projeção no banco, sem rastreamento. O DTO e os contratos públicos pertencem a Identity; esta entrega não impõe uma biblioteca de regras entre serviços.
