@@ -1,18 +1,40 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@using Microsoft.AspNetCore.Components.Routing
+@using Ouroboros.Backoffice.Infrastructure
+@using Ouroboros.Backoffice.Infrastructure.Session
 @inject IJSRuntime JS
+@inject BackofficeSession Session
+@inject NavigationManager Navigation
 
 <MudThemeProvider Theme="OuroborosTheme.Theme" IsDarkMode="_isDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<div class="o-app">
+<div class="o-shell">
     <a class="o-skip-link" href="#conteudo">Pular para o conteúdo</a>
-    <TopNav IsDarkMode="_isDarkMode" OnToggleTheme="ToggleThemeAsync" />
-    <main id="conteudo" class="o-main" tabindex="-1">
+
+    <aside class="o-sidebar">
+        <div class="o-sidebar__top">
+            <a class="o-sidebar__home" href="" aria-label="Ouroboros Backoffice, início">
+                <BrandMark />
+            </a>
+            <button type="button" class="o-iconbtn" @onclick="ToggleThemeAsync"
+                    aria-label="@(_isDarkMode ? "Usar tema claro" : "Usar tema escuro")"
+                    title="@(_isDarkMode ? "Usar tema claro" : "Usar tema escuro")">
+                <MudIcon Icon="@(_isDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)" Size="Size.Small" />
+            </button>
+        </div>
+
+        <SideNav />
+
+        <UserCard Email="@AdminEmail" Role="@AdminRole" Unavailable="@(_problem is not null)" TraceId="@_problem?.TraceId" />
+    </aside>
+
+    <main id="conteudo" class="o-content" tabindex="-1">
         @Body
     </main>
-    <SiteFooter />
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -24,6 +46,61 @@
 @code {
     // Escuro é o padrão da marca; o tema real vem do navegador assim que o circuito interativo inicia.
     private bool _isDarkMode = true;
+
+    private GatewayProblem? _problem;
+
+    // Lidos uma vez de GET /api/v1/admin/identity/me na pré-renderização e repassados ao circuito, sem nova chamada.
+    [PersistentState]
+    public string? AdminEmail { get; set; }
+
+    [PersistentState]
+    public string? AdminRole { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        if (AdminEmail is null)
+        {
+            await LoadAdminAsync();
+        }
+    }
+
+    private async Task LoadAdminAsync()
+    {
+        var result = await Session.GetCurrentAdminAsync();
+        if (result?.Value is { } admin)
+        {
+            AdminEmail = admin.Email;
+            AdminRole = admin.Role;
+            _problem = null;
+        }
+        else
+        {
+            _problem = result?.Problem;
+        }
+    }
+
+    // A cada navegação no circuito, a sessão é conferida e o access token, renovado se estiver perto de expirar.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) =>
+        _ = InvokeAsync(EnsureSessionAsync);
+
+    private async Task EnsureSessionAsync()
+    {
+        try
+        {
+            _problem = await Session.EnsureActiveAsync();
+            if (_problem is null && AdminEmail is null)
+            {
+                await LoadAdminAsync();
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -46,4 +123,6 @@
         _isDarkMode = !_isDarkMode;
         await JS.InvokeVoidAsync("ouroboros.theme.set", _isDarkMode ? "dark" : "light");
     }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 }

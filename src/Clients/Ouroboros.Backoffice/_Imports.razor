@@ -1,4 +1,6 @@
 @using System.Net.Http
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Web
@@ -8,3 +10,6 @@
 @using Ouroboros.Backoffice
 @using Ouroboros.Backoffice.Components
 @using Ouroboros.Backoffice.Shell
+@* Rotas internas exigem a sessão do backoffice; login, erro e 404 declaram [AllowAnonymous]. Sem sessão, a requisição
+   HTTP é desviada para o login pelo cookie, e a navegação no circuito, pelo AuthorizeRouteView. *@
+@attribute [Authorize]

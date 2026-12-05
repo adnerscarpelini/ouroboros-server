@@ -1,0 +1,10 @@
+@inherits LayoutComponentBase
+
+@* Layout das páginas sem sessão (login, erro e 404), em SSR estático: sem menu nem chamadas ao gateway. *@
+<div class="o-public">
+    <a class="o-skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <main id="conteudo" class="o-public__main" tabindex="-1">
+        @Body
+    </main>
+    <p class="o-public__note">Projeto educacional: nenhum dinheiro real é movimentado.</p>
+</div>

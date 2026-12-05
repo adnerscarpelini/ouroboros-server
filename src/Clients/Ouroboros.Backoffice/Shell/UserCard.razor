@@ -1,0 +1,60 @@
+@using Ouroboros.Backoffice.Infrastructure.Session
+
+<div class="o-usercard">
+    @if (Email is not null)
+    {
+        <span class="o-usercard__avatar" aria-hidden="true">@Initials(Email)</span>
+        <div class="o-usercard__info">
+            <p class="o-usercard__name" title="@Email">@Email</p>
+            <p class="o-usercard__meta">@Role</p>
+        </div>
+    }
+    else
+    {
+        <span class="o-usercard__avatar" aria-hidden="true">
+            <MudIcon Icon="@Icons.Material.Rounded.PersonOutline" Size="Size.Small" />
+        </span>
+        <div class="o-usercard__info">
+            <p class="o-usercard__name">@(Unavailable ? "Usuário indisponível" : "Carregando…")</p>
+            @if (Unavailable && TraceId is not null)
+            {
+                <p class="o-usercard__meta o-mono" title="Identificador para suporte">@TraceId</p>
+            }
+        </div>
+    }
+
+    @* Logout por formulário: a resposta HTTP do POST é quem apaga o cookie (o circuito não consegue). *@
+    <form method="post" action="@LogoutAction" class="o-usercard__logout">
+        <AntiforgeryToken />
+        <button type="submit" class="o-iconbtn" aria-label="Sair" title="Sair">
+            <MudIcon Icon="@Icons.Material.Rounded.Logout" Size="Size.Small" />
+        </button>
+    </form>
+</div>
+
+@code {
+    private static readonly string LogoutAction = BackofficeSessionDefaults.LogoutPath.TrimStart('/');
+
+    [Parameter]
+    public string? Email { get; set; }
+
+    [Parameter]
+    public string? Role { get; set; }
+
+    [Parameter]
+    public bool Unavailable { get; set; }
+
+    [Parameter]
+    public string? TraceId { get; set; }
+
+    // O contrato de /me não tem nome de exibição: as iniciais vêm da parte local do e-mail (marina.alves → MA).
+    private static string Initials(string email)
+    {
+        var local = email.Split('@')[0];
+        var parts = local.Split(['.', '_', '-', '+'], StringSplitOptions.RemoveEmptyEntries);
+        var initials = parts.Length >= 2
+            ? $"{parts[0][0]}{parts[1][0]}"
+            : local.Length >= 2 ? local[..2] : local;
+        return initials.ToUpperInvariant();
+    }
+}

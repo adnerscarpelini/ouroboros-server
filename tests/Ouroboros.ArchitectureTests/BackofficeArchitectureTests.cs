@@ -114,12 +114,12 @@ public sealed class BackofficeArchitectureTests
     }
 
     [Fact]
-    public async Task Home_page_renders_with_the_shell()
+    public async Task Login_page_renders_with_the_shell()
     {
         using var factory = CreateFactory(gateway: new StubGateway(HttpStatusCode.OK));
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync("/", Cancellation);
+        using var response = await client.GetAsync("/login", Cancellation);
         var body = await response.Content.ReadAsStringAsync(Cancellation);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -128,23 +128,17 @@ public sealed class BackofficeArchitectureTests
         Assert.Contains("Ouroboros", body, StringComparison.Ordinal);
     }
 
-    // Identidade visual (#124): navegação no topo sem menu lateral, seções da página inicial e fonte servida pelo
+    // Identidade visual (#124) mantida pelo backoffice (#134): a página inicial é o login, e a fonte é servida pelo
     // próprio backoffice, sem CDN de fontes em tempo de execução.
     [Fact]
-    public async Task Home_page_has_top_navigation_sections_and_self_hosted_font()
+    public async Task Login_page_uses_the_self_hosted_font()
     {
         using var factory = CreateFactory(gateway: new StubGateway(HttpStatusCode.OK));
         using var client = factory.CreateClient();
 
-        var body = await client.GetStringAsync("/", Cancellation);
+        var body = await client.GetStringAsync("/login", Cancellation);
 
-        Assert.Contains("class=\"o-nav\"", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("class=\"mud-drawer", body, StringComparison.Ordinal);
-        foreach (var section in new[] { "id=\"hero-title\"", "id=\"arquitetura\"", "id=\"pilares\"", "class=\"o-footer\"" })
-        {
-            Assert.Contains(section, body, StringComparison.Ordinal);
-        }
-
+        Assert.Contains("class=\"o-login\"", body, StringComparison.Ordinal);
         Assert.Matches("href=\"fonts/InterVariable[^\"]*\\.woff2\"", body);
         foreach (var cdn in new[] { "fonts.googleapis.com", "fonts.gstatic.com", "rsms.me" })
         {

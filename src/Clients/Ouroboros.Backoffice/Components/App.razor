@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Ouroboros: fintech educacional em .NET, sem dinheiro real, construída como microsserviços com bancos próprios, mensageria confiável e observabilidade." />
+    <meta name="description" content="Backoffice do Ouroboros: interface dos funcionários do banco, atendida pelo AdminGateway na rede administrativa." />
     <meta name="theme-color" content="#09090b" />
     <base href="/" />
     <link rel="icon" type="image/png" href="@Assets["img/favicon.png"]" />
@@ -17,14 +17,24 @@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Ouroboros.Backoffice.styles.css"]" />
     <ImportMap />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
+    <Routes @rendermode="PageRenderMode" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
 </body>
 
 </html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    // Interactive Server em todo o backoffice, exceto nas páginas marcadas com [ExcludeFromInteractiveRouting] (login,
+    // erro e 404), que ficam em SSR estático: só uma resposta HTTP pode emitir ou apagar o cookie da sessão.
+    private IComponentRenderMode? PageRenderMode =>
+        HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
+}

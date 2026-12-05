@@ -1,0 +1,22 @@
+<nav class="o-sidenav" aria-label="Áreas do backoffice">
+    <NavLink class="o-sidenav__item" ActiveClass="is-active" href="@BackofficeMenu.Home.Href" Match="NavLinkMatch.All">
+        <MudIcon Icon="@BackofficeMenu.Home.Icon" Size="Size.Small" aria-hidden="true" />
+        <span>@BackofficeMenu.Home.Title</span>
+    </NavLink>
+
+    @foreach (var group in BackofficeMenu.Groups.Where(group => group.Items.Count > 0))
+    {
+        <p class="o-sidenav__group" id="menu-@group.Service.ToLowerInvariant()">@group.Service</p>
+        <ul class="o-sidenav__list" aria-labelledby="menu-@group.Service.ToLowerInvariant()">
+            @foreach (var item in group.Items)
+            {
+                <li>
+                    <NavLink class="o-sidenav__item" ActiveClass="is-active" href="@item.Href" Match="NavLinkMatch.Prefix">
+                        <MudIcon Icon="@item.Icon" Size="Size.Small" aria-hidden="true" />
+                        <span>@item.Title</span>
+                    </NavLink>
+                </li>
+            }
+        </ul>
+    }
+</nav>
