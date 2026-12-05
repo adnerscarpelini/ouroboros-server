@@ -26,7 +26,7 @@ internal enum CodeKind
 
 // Onde um tipo vive na arquitetura. Service só existe para código de serviço; Layer, quando o namespace
 // segue <raiz>.<Camada>. ClientArea só existe no web client: Shell, Shared, Infrastructure, Components ou
-// Features.<Serviço> (ver docs/architecture/web-client.md).
+// Features.<Serviço> (ver docs/architecture/backoffice.md).
 internal sealed record CodeLocation(CodeKind Kind, string? Service, Layer? Layer, string Assembly, string? ClientArea = null);
 
 internal interface ICodeLocator
@@ -216,7 +216,7 @@ internal static class DependencyRules
     }
 
     // Web client: nenhum tipo de serviço, executável, banco ou broker; dentro do projeto, a matriz de pastas de
-    // docs/architecture/web-client.md (um Features/<Serviço> não usa outro; Shared, Infrastructure e Shell não usam Features).
+    // docs/architecture/backoffice.md (um Features/<Serviço> não usa outro; Shared, Infrastructure e Shell não usam Features).
     // Um tipo fora das áreas conhecidas é recusado: uma pasta nova não pode servir de ponte entre Features.
     private static IEnumerable<Violation> CheckClientTypeUse(TypeId owner, CodeLocation from, CodeLocation to, string dependency)
     {

@@ -890,7 +890,7 @@ dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-class "*Gatew
 
 ## Executar o web client
 
-A entrega [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122) cria o web client `Ouroboros.WebClient` em `src/Clients/`: interface Blazor Interactive Server com MudBlazor, que fala HTTP somente com o gateway externo, sem banco, broker ou referência aos serviços ([decisão e fronteiras](architecture/web-client.md)). Ainda não há telas autenticadas; a página inicial, o layout, o tema e as páginas de erro são servidos pelo próprio web client.
+A entrega [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122) cria o web client `Ouroboros.WebClient` em `src/Clients/`: interface Blazor Interactive Server com MudBlazor, que fala HTTP somente com o gateway externo, sem banco, broker ou referência aos serviços ([decisão e fronteiras](architecture/backoffice.md); redefinido como backoffice administrativo pela #132, com a troca para o `AdminGateway` na #133). Ainda não há telas autenticadas; a página inicial, o layout, o tema e as páginas de erro são servidos pelo próprio web client.
 
 | Chave | Padrão | Finalidade |
 | --- | --- | --- |

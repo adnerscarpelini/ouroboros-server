@@ -12,10 +12,10 @@ Cada serviço persistente possui banco e credencial próprios. Por decisão cons
 
 A organização definida para o monorepo é por serviços em src/Services. Serviços HTTP possuem API própria; consumidores de mensagens podem executar como workers. Gateways finos, separados por público em src/Gateways, são pontos de entrada opcionais: no desenvolvimento, as APIs também podem ser acessadas diretamente.
 
-A interface de apresentação é um web client Blazor em src/Clients, com MudBlazor. Ele é consumidor externo dos serviços: fala HTTP somente com os gateways e nunca acessa banco, broker ou código dos serviços.
+A interface gráfica é o backoffice, a ferramenta do funcionário do banco: um cliente Blazor em src/Clients, com MudBlazor, que atende somente administradores e fala HTTP somente com o gateway administrativo, na rede interna. Ele é consumidor externo dos serviços e nunca acessa banco, broker ou código dos serviços. Os mockups das telas iniciais estão em [design/backoffice](design/backoffice/README.md).
 
 - [Arquitetura](docs/architecture/README.md).
-- [Web client](docs/architecture/web-client.md): decisão, fronteiras e estrutura por serviço; [como executar](docs/development.md#executar-o-web-client).
+- [Backoffice](docs/architecture/backoffice.md): decisão, fronteiras e estrutura por serviço; [como executar](docs/development.md#executar-o-web-client).
 - [Estrutura dos serviços](docs/architecture/module-structure.md).
 - [Estado de implementação](docs/implementation-status.md): disponibilidade e entregas pendentes.
 - [Executar o checkout atual](docs/development.md): SDK, banco, testes e comandos.
