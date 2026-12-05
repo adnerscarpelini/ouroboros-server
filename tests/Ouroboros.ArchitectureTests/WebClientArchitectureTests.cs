@@ -11,7 +11,7 @@ using webclient::Ouroboros.WebClient;
 
 namespace Ouroboros.ArchitectureTests;
 
-// Fronteiras do web client (docs/architecture/web-client.md) no código real: projeto em src/Clients que só referencia a
+// Fronteiras do web client (docs/architecture/backoffice.md) no código real: projeto em src/Clients que só referencia a
 // observabilidade, pastas classificadas pelas regras de área, subida recusada sem gateway válido ou com connection
 // strings, health sanitizado refletindo o gateway e artefatos de implantação.
 public sealed class WebClientArchitectureTests
