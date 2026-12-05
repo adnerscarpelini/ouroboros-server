@@ -36,6 +36,7 @@ public sealed class BackofficeArchitectureTests
     // As regras de pasta só valem se o código real for classificado: cada área existente tem tipos localizados nela.
     [Theory]
     [InlineData("Shell")]
+    [InlineData("Shared")]
     [InlineData("Infrastructure")]
     [InlineData("Components")]
     [InlineData("Features.Identity")]
@@ -84,6 +85,22 @@ public sealed class BackofficeArchitectureTests
         }
 
         Assert.Empty(mismatches);
+    }
+
+    // A imagem do backoffice (aspnet Alpine) roda em modo de globalização invariante: pedir uma cultura pelo nome, como
+    // pt-BR, lança CultureNotFoundException em produção, embora funcione no Windows dos testes. Formatos são fixos.
+    [Fact]
+    public void Backoffice_code_does_not_look_up_named_cultures()
+    {
+        var projectDirectory = Path.Combine(Root, "src", "Clients", BackofficeAssembly);
+        var offenders = Directory.EnumerateFiles(projectDirectory, "*.*", SearchOption.AllDirectories)
+            .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".razor", StringComparison.Ordinal))
+            .Where(file => !IsBuildOutput(Path.GetRelativePath(projectDirectory, file)))
+            .Where(file => Regex.IsMatch(File.ReadAllText(file), @"CultureInfo\.GetCultureInfo\(|new\s+CultureInfo\(|CultureInfo\.CreateSpecificCulture\("))
+            .Select(file => Path.GetRelativePath(projectDirectory, file).Replace('\\', '/'))
+            .ToList();
+
+        Assert.Empty(offenders);
     }
 
     private static bool IsBuildOutput(string relativePath) =>

@@ -6,6 +6,7 @@
   de laranja (selo), --o-accent-strong (#9a3412 no claro). #ff6200 como texto só em elementos grandes ou decorativos
   (ponto da marca, início do gradiente do título). Contorno de foco: --o-focus, >= 3:1 nos dois temas.
   Estados (#134): --o-danger e --o-warning como texto acima de 4,5:1 sobre as superfícies dos dois temas, sempre com texto.
+  Sucesso (#135): --o-success, #4ade80 no escuro (cerca de 11:1 sobre --o-surface) e #15803d no claro (cerca de 5:1).
 */
 
 @font-face {
@@ -47,6 +48,8 @@
     --o-danger-soft: rgba(248, 113, 113, 0.1);
     --o-warning: #fbbf24;
     --o-warning-soft: rgba(251, 191, 36, 0.1);
+    --o-success: #4ade80;
+    --o-success-soft: rgba(74, 222, 128, 0.1);
 }
 
 [data-theme="light"] {
@@ -79,6 +82,8 @@
     --o-danger-soft: rgba(185, 28, 28, 0.07);
     --o-warning: #92400e;
     --o-warning-soft: rgba(180, 83, 9, 0.08);
+    --o-success: #15803d;
+    --o-success-soft: rgba(21, 128, 61, 0.08);
 }
 
 :root {
@@ -140,6 +145,24 @@ body {
 .o-mono {
     font-family: var(--o-font-mono);
     font-feature-settings: normal;
+}
+
+/* Texto só para leitor de tela. */
+.o-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.o-muted {
+    color: var(--o-text-muted);
+    font-size: 14px;
 }
 
 .o-gradient-text {
@@ -389,6 +412,12 @@ body {
     font-size: 13px;
 }
 
+.o-field__hint {
+    margin: 0;
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
 /* Alerta */
 
 .o-alert {
@@ -408,6 +437,11 @@ body {
 .o-alert--warning {
     color: var(--o-warning);
     background: var(--o-warning-soft);
+}
+
+.o-alert--success {
+    color: var(--o-success);
+    background: var(--o-success-soft);
 }
 
 .o-alert .mud-icon-root {
@@ -643,6 +677,307 @@ body {
     color: var(--o-text-muted);
     font-size: 14px;
     line-height: 1.5;
+}
+
+/* Telas de gestão (#135): lista à esquerda, painel do item selecionado à direita. */
+
+.o-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    gap: 20px;
+    align-items: start;
+}
+
+.o-workspace__main,
+.o-workspace__side {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.o-panel--flush {
+    padding: 0;
+    overflow: hidden;
+}
+
+.o-panel__footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--o-border);
+}
+
+.o-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+}
+
+.o-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: var(--o-surface-hover);
+    border: 1px solid var(--o-border);
+    color: var(--o-text-muted);
+    font-size: 12px;
+    font-weight: 550;
+    white-space: nowrap;
+}
+
+.o-chip--warning {
+    color: var(--o-warning);
+    background: var(--o-warning-soft);
+    border-color: currentColor;
+}
+
+.o-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.o-value--masked {
+    color: var(--o-text-muted);
+    letter-spacing: 0.12em;
+}
+
+.o-revision {
+    color: var(--o-text-subtle);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Lista agrupada de parâmetros */
+
+.o-list-group {
+    margin: 0;
+    padding: 16px 20px 8px;
+    color: var(--o-text-subtle);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.o-list-group:not(:first-child) {
+    border-top: 1px solid var(--o-border);
+}
+
+.o-param-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.o-param-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 18ch) 3ch;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    border-left: 2px solid transparent;
+    color: var(--o-text);
+    text-decoration: none;
+    transition: background var(--o-dur-fast) var(--o-ease);
+}
+
+.o-param-row:hover {
+    background: var(--o-surface-hover);
+}
+
+:root .o-param-row:focus-visible {
+    outline-offset: -2px;
+    border-radius: 0;
+}
+
+.o-param-row.is-selected {
+    background: var(--o-accent-soft);
+    border-left-color: var(--o-accent);
+}
+
+.o-param-row__main {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+/* A chave é identificador: quebra a linha em vez de ser cortada. */
+.o-param-row__key {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Na lista, a descrição fica em até duas linhas; o painel mostra o texto inteiro. */
+.o-param-row__desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-param-row .o-value {
+    justify-self: end;
+    max-width: 100%;
+}
+
+.o-param-row .o-revision {
+    justify-self: end;
+}
+
+/* Painel de detalhe */
+
+.o-detail {
+    display: grid;
+    gap: 14px;
+}
+
+.o-detail__key {
+    margin: 0;
+    color: var(--o-accent-text);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.o-detail__desc {
+    margin: -8px 0 0;
+    color: var(--o-text-muted);
+    font-size: 14px;
+}
+
+.o-facts-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.o-facts-list > div {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 12px;
+}
+
+.o-facts-list dt {
+    color: var(--o-text-muted);
+}
+
+.o-facts-list dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.o-facts-list .o-value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.o-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.o-detail__note {
+    margin: 0;
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+/* Histórico de revisões */
+
+.o-history {
+    display: grid;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.o-history__item {
+    display: grid;
+    grid-template-columns: 3ch minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--o-border);
+}
+
+.o-history__item .o-revision {
+    padding-top: 2px;
+}
+
+.o-history__body {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.o-history__change {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+}
+
+.o-history__change .o-value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.o-history__label {
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-history__old {
+    color: var(--o-danger);
+}
+
+.o-history__new {
+    color: var(--o-success);
+    text-decoration: none;
+}
+
+.o-history__old .o-value,
+.o-history__new .o-value {
+    color: inherit;
+}
+
+.o-history__arrow {
+    color: var(--o-text-muted);
+}
+
+.o-history__meta {
+    margin: 0;
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+@media (max-width: 1199px) {
+    .o-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 599px) {
+    .o-param-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .o-param-row .o-chip {
+        display: none;
+    }
 }
 
 /* Telas estreitas: o menu lateral empilha acima do conteúdo. */

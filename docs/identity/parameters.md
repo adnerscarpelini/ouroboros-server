@@ -91,6 +91,10 @@ O QA independente aprovou 21/21 casos de [`ParameterChangeTests`](../../tests/Ou
 
 Origem: [#34](https://github.com/adnerscarpelini/ouroboros-server/issues/34).
 
+## Tela no backoffice
+
+Desde a [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135), o [backoffice](../architecture/backoffice.md#parâmetros-de-identity) usa a listagem, o histórico e a edição acima, pelo `AdminGateway`, em `/identity/parameters`. Como a API devolve o valor dos parâmetros sensíveis em texto, o backoffice descarta esse valor ao ler a resposta e mostra `••••••` na lista, no detalhe e no histórico; a alteração de um sensível pede o valor completo. A tela não cria nem exclui parâmetros e não altera a descrição.
+
 ## Migração e preservação
 
 A migration [`20261025142848_OwnIdentityParameters`](../../src/Services/Identity/Ouroboros.Identity/Infrastructure/Persistence/Migrations/20261025142848_OwnIdentityParameters.cs) cria as duas tabelas em `identity`, com PKs, índices únicos e colunas equivalentes. Na existência das duas tabelas legadas, obtém `SHARE` locks sobre elas, valida o histórico da revisão corrente, copia todos os campos e compara as linhas completas nos dois sentidos com `EXCEPT ALL` sobre JSONB. Preserva ids internos, identificadores públicos, valores, descrições, tipos, padrões, sensibilidade, revisões, autores e instantes, inclusive todo o histórico. Reposiciona as sequências acima dos ids copiados.

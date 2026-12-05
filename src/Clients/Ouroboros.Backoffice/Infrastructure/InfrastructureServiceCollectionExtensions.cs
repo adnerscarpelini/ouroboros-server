@@ -17,6 +17,7 @@ internal static class InfrastructureServiceCollectionExtensions
             client.BaseAddress = new Uri(gateway.BaseUrl!);
             client.Timeout = gateway.Timeout;
         });
+        services.AddSingleton<GatewayHttp>();
 
         services.AddHealthChecks().AddCheck<GatewayReadinessHealthCheck>("gateway", tags: [BackofficeHealthEndpoints.ReadyTag]);
 

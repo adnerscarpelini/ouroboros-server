@@ -890,7 +890,7 @@ dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-class "*Gatew
 
 ## Executar o backoffice
 
-O backoffice `Ouroboros.Backoffice`, em `src/Clients/`, é a interface do funcionário do banco: Blazor Interactive Server com MudBlazor, que fala HTTP somente com o gateway administrativo (`AdminGateway`), sem banco, broker ou referência aos serviços ([decisão e fronteiras](architecture/backoffice.md)). O projeto nasceu como web client na [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122), foi redefinido como backoffice pela [#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132) renomeado e ligado ao `AdminGateway` pela [#133](https://github.com/adnerscarpelini/ouroboros-server/issues/133) e ganhou login administrativo, sessão BFF e layout autenticado na [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134) ([sessão](architecture/backoffice.md#sessão-bff)). Entre com um usuário `Admin`, criado pelo `create-admin` ([Criar o primeiro administrador](identity/first-admin.md)); um `Customer` é recusado como credencial inválida.
+O backoffice `Ouroboros.Backoffice`, em `src/Clients/`, é a interface do funcionário do banco: Blazor Interactive Server com MudBlazor, que fala HTTP somente com o gateway administrativo (`AdminGateway`), sem banco, broker ou referência aos serviços ([decisão e fronteiras](architecture/backoffice.md)). O projeto nasceu como web client na [#122](https://github.com/adnerscarpelini/ouroboros-server/issues/122), foi redefinido como backoffice pela [#132](https://github.com/adnerscarpelini/ouroboros-server/issues/132), renomeado e ligado ao `AdminGateway` pela [#133](https://github.com/adnerscarpelini/ouroboros-server/issues/133), ganhou login administrativo, sessão BFF e layout autenticado na [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134) ([sessão](architecture/backoffice.md#sessão-bff)) e a tela de parâmetros de Identity, em `/identity/parameters`, na [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) ([tela](architecture/backoffice.md#parâmetros-de-identity)). Entre com um usuário `Admin`, criado pelo `create-admin` ([Criar o primeiro administrador](identity/first-admin.md)); um `Customer` é recusado como credencial inválida.
 
 | Chave | Padrão | Finalidade |
 | --- | --- | --- |
@@ -941,6 +941,12 @@ dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*Back
 
 # Login, cookie, renovação, logout, recusa e indisponibilidade contra um AdminGateway simulado (sem Docker)
 dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*BackofficeSessionTests"
+
+# Tela de parâmetros: lista, detalhe, histórico, máscara de sensíveis e recusas, contra um AdminGateway simulado (sem Docker)
+dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*BackofficeParametersTests"
+
+# Contrato HTTP do cliente de parâmetros e estado do formulário de alteração (sem Docker)
+dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*ParametersClientTests" --filter-class "*ParameterEditTests"
 
 # Regras aplicadas a cenários controlados, inclusive as do backoffice
 dotnet test --project tests/Ouroboros.ArchitectureTests -- --filter-class "*DependencyRuleScenarioTests"

@@ -21,16 +21,7 @@
 
         @if (_problem is not null)
         {
-            <div class="o-alert @(_problem.IsUnavailable ? "o-alert--warning" : "o-alert--error")" role="alert">
-                <MudIcon Icon="@(_problem.IsUnavailable ? Icons.Material.Rounded.CloudOff : Icons.Material.Rounded.ErrorOutline)" Size="Size.Small" aria-hidden="true" />
-                <div>
-                    <p class="o-alert__title">@_problem.Title</p>
-                    @if (_problem.IsUnavailable && !string.IsNullOrEmpty(_problem.TraceId))
-                    {
-                        <p class="o-alert__text">Identificador para suporte: <code class="o-mono">@_problem.TraceId</code></p>
-                    }
-                </div>
-            </div>
+            <ProblemAlert Title="@_problem.Title" Detail="@_problem.Detail" TraceId="@_problem.TraceId" Unavailable="@_problem.IsUnavailable" />
         }
 
         <EditForm Model="Input!" FormName="login" OnValidSubmit="SignInAsync" method="post" class="o-form" novalidate>
