@@ -19,7 +19,7 @@
     <Project Path="src/Services/Notifications/Ouroboros.Notifications.Worker/Ouroboros.Notifications.Worker.csproj" />
   </Folder>
   <Folder Name="/src/Clients/">
-    <Project Path="src/Clients/Ouroboros.WebClient/Ouroboros.WebClient.csproj" />
+    <Project Path="src/Clients/Ouroboros.Backoffice/Ouroboros.Backoffice.csproj" />
   </Folder>
   <Folder Name="/src/Gateways/">
     <Project Path="src/Gateways/Ouroboros.ExternalGateway.Api/Ouroboros.ExternalGateway.Api.csproj" />

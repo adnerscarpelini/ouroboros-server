@@ -25,7 +25,7 @@ internal enum CodeKind
 }
 
 // Onde um tipo vive na arquitetura. Service só existe para código de serviço; Layer, quando o namespace
-// segue <raiz>.<Camada>. ClientArea só existe no web client: Shell, Shared, Infrastructure, Components ou
+// segue <raiz>.<Camada>. ClientArea só existe no backoffice: Shell, Shared, Infrastructure, Components ou
 // Features.<Serviço> (ver docs/architecture/backoffice.md).
 internal sealed record CodeLocation(CodeKind Kind, string? Service, Layer? Layer, string Assembly, string? ClientArea = null);
 
@@ -53,10 +53,10 @@ internal static class DependencyRules
     // BCL que o domínio não pode usar mesmo estando em System.*.
     private static readonly string[] DomainForbiddenFramework = ["System.Net.Http", "System.Data"];
 
-    // O web client só fala HTTP com gateways: nenhum projeto de src além da observabilidade técnica.
+    // O backoffice só fala HTTP com gateways: nenhum projeto de src além da observabilidade técnica.
     private static readonly string[] ClientAllowedReferences = ["Ouroboros.Observability"];
 
-    // Bancos e broker pertencem aos serviços; o web client não os acessa nem como pacote, nem como tipo.
+    // Bancos e broker pertencem aos serviços; o backoffice não os acessa nem como pacote, nem como tipo.
     private static readonly string[] ClientForbiddenLibraries =
     [
         "Microsoft.EntityFrameworkCore",
@@ -215,7 +215,7 @@ internal static class DependencyRules
         }
     }
 
-    // Web client: nenhum tipo de serviço, executável, banco ou broker; dentro do projeto, a matriz de pastas de
+    // Backoffice: nenhum tipo de serviço, executável, banco ou broker; dentro do projeto, a matriz de pastas de
     // docs/architecture/backoffice.md (um Features/<Serviço> não usa outro; Shared, Infrastructure e Shell não usam Features).
     // Um tipo fora das áreas conhecidas é recusado: uma pasta nova não pode servir de ponte entre Features.
     private static IEnumerable<Violation> CheckClientTypeUse(TypeId owner, CodeLocation from, CodeLocation to, string dependency)
@@ -263,7 +263,7 @@ internal static class DependencyRules
         _ => true,
     };
 
-    // Área do web client pelo namespace: "" na raiz, Features.<Serviço> ou o primeiro segmento abaixo da raiz
+    // Área do backoffice pelo namespace: "" na raiz, Features.<Serviço> ou o primeiro segmento abaixo da raiz
     // (Shell, Shared, Infrastructure, Components ou uma pasta desconhecida, recusada pela regra type.client-unknown-area).
     // Código gerado fora da raiz (como __Blazor.*) não tem área.
     public static string? ClientAreaOf(string @namespace, string root)
