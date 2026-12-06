@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Ouroboros.Identity.Contracts;
 using Ouroboros.Identity.Contracts.Administrators;
-using Ouroboros.Identity.Contracts.Parameters;
+using Ouroboros.Identity.Contracts.Pagination;
 
 namespace Ouroboros.Identity.Api.Controllers.Admin;
 

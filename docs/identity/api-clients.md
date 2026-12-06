@@ -1,6 +1,6 @@
 # Integradores, tokens e desativação
 
-Identity cadastra credenciais de sistemas integradores pelo backoffice ([#37](https://github.com/adnerscarpelini/ouroboros-server/issues/37)), emite seus access tokens no público externo ([#39](https://github.com/adnerscarpelini/ouroboros-server/issues/39)) e controla desativação e validação autoritativa ([#38](https://github.com/adnerscarpelini/ouroboros-server/issues/38)). O integrador é uma entidade própria, não uma conta de usuário.
+Identity cadastra credenciais de sistemas integradores pelo backoffice ([#37](https://github.com/adnerscarpelini/ouroboros-server/issues/37)), emite seus access tokens no público externo ([#39](https://github.com/adnerscarpelini/ouroboros-server/issues/39)) e controla desativação e validação autoritativa ([#38](https://github.com/adnerscarpelini/ouroboros-server/issues/38)). Também lista os cadastros para o backoffice ([#138](https://github.com/adnerscarpelini/ouroboros-server/issues/138)). O integrador é uma entidade própria, não uma conta de usuário.
 
 ## Contrato HTTP
 
@@ -9,12 +9,42 @@ As rotas ficam no listener administrativo e são encaminhadas pelo gateway admin
 | Método e rota | Entrada | Resultado |
 | --- | --- | --- |
 | `POST /api/v1/admin/identity/api-clients` | `name`, `description` opcional, `currentPassword` | `201` com `client_id` e `client_secret`, mais `Location` para consulta |
+| `GET /api/v1/admin/identity/api-clients` | `active`, `limit`, `after` opcionais na query | `200` com página por cursor dos resumos ([listagem](#listagem-administrativa)) |
 | `GET /api/v1/admin/identity/api-clients/{clientId}` | Identificador público na rota | `200` com resumo, sem secret ou hash; `404` se inexistente |
 | `POST /api/v1/admin/identity/api-clients/{clientId}/deactivation` | `currentPassword` | `204` idempotente; exige reautenticação administrativa |
 
 O nome é aparado, deve ter de 1 a 100 caracteres e não aceita controles. A descrição pode ter até 1000 caracteres, não aceita NUL e, quando omitida, é armazenada como texto vazio. Dados inválidos retornam `400`. Senha atual incorreta ou bloqueada retorna `401`; administrador inativo ou com papel removido retorna `403`. A criação usa `identity-admin-actions`, com 10 requisições/minuto/IP compartilhadas com as demais ações administrativas dessa política.
 
-O resumo contém `client_id`, `name`, `description`, `isActive`, `createdBy`, `createdAt`, `deactivatedBy` e `deactivatedAt`. O cadastro nasce ativo e guarda o identificador público de quem o criou, com data UTC; os campos de desativação começam nulos. Não há listagem nesta entrega.
+O resumo contém `client_id`, `name`, `description`, `isActive`, `createdBy`, `createdAt`, `deactivatedBy` e `deactivatedAt`. O cadastro nasce ativo e guarda o identificador público de quem o criou, com data UTC; os campos de desativação começam nulos.
+
+## Listagem administrativa
+
+`GET /api/v1/admin/identity/api-clients?active=&limit=&after=` lista os integradores do mais novo para o mais antigo, por `CreatedAt` e `ExternalId` decrescentes, no envelope de [paginação por cursor](../architecture/cursor-pagination.md#integradores) (`data`, `hasMore`, `nextCursor`; `limit` de 1 a 100, padrão 50). A rota existe só no listener administrativo e chega pelo `AdminGateway` pelo prefixo `/api/v1/admin/identity`; o gateway externo responde `404`. Exige a política `identity:api-clients.manage` e relê o administrador a cada chamada: sem token, `401`; papel `Customer` no token, `403`; Admin rebaixado ou inativo com token ainda válido, `403`, como na consulta individual. A leitura não tem rate limiting próprio, não grava nada e usa `Cache-Control: no-store`.
+
+```json
+{
+  "data": [
+    {
+      "client_id": "0193b0e4-6f1a-7c2e-9a51-3f0d2b8c4e11",
+      "name": "Integrador de exemplo",
+      "description": "Conciliação de teste",
+      "isActive": false,
+      "createdBy": "0193b0e0-11aa-7b10-8c3d-5e6f7a8b9c0d",
+      "createdAt": "2026-12-05T13:00:00+00:00",
+      "deactivatedBy": "0193b0e0-11aa-7b10-8c3d-5e6f7a8b9c0d",
+      "deactivatedAt": "2026-12-05T15:00:00+00:00"
+    }
+  ],
+  "hasMore": false,
+  "nextCursor": null
+}
+```
+
+- Cada item é o mesmo resumo da consulta por `clientId`. A resposta nunca traz o secret, o hash nem o `Id` interno; a consulta ao banco nem seleciona o hash.
+- `createdBy` e `deactivatedBy` são identificadores públicos de administradores, sem e-mail. Os campos de desativação são nulos enquanto o integrador está ativo.
+- `active=true` traz só os ativos e `active=false` só os desativados, sem diferenciar maiúsculas; sem o parâmetro, vêm todos.
+
+`active` vazio ou diferente de `true`/`false`, `limit` fora de 1–100 ou não numérico e cursor inválido, vazio, de outro filtro ou de outra listagem retornam `400` em ProblemDetails. Não há busca por nome, contagem total nem índice dedicado à ordenação: o cadastro de integradores é pequeno e a navegação keyset não usa `OFFSET`. A listagem não acrescenta migration.
 
 ## Credenciais e transação
 
@@ -62,6 +92,7 @@ A readiness de Identity verifica conexão e existência das tabelas `identity.pa
 
 ```powershell
 dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-class "*ApiClientRegistrationTests"
+dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-class "*ApiClientListTests"
 dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-class "*ClientCredentialsTests"
 dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-class "*ApiClientDeactivationTests"
 dotnet test --project tests/Ouroboros.IntegrationTests -- --filter-method "*Api_client*"

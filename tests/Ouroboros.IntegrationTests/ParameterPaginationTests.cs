@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Ouroboros.Identity.Application.Security;
+using Ouroboros.Identity.Contracts.Pagination;
 using Ouroboros.Identity.Contracts.Parameters;
 using Ouroboros.Identity.Domain.Parameters;
 using Ouroboros.Identity.Domain.Users;

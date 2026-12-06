@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Ouroboros.Identity.Application.Administrators;
-using Ouroboros.Identity.Application.Parameters;
+using Ouroboros.Identity.Application.Pagination;
 using Ouroboros.Identity.Domain.Administrators;
 
 namespace Ouroboros.Identity.Infrastructure.Persistence;
@@ -9,7 +9,7 @@ namespace Ouroboros.Identity.Infrastructure.Persistence;
 // hash do token.
 internal sealed class AdminInvitationListReader(IdentityDbContext context) : IAdminInvitationListReader
 {
-    public async Task<IReadOnlyList<AdminInvitationRow>> ReadAsync(InvitationState? status, DateTimeOffset now, ParameterCursor.Cursor? after,
+    public async Task<IReadOnlyList<AdminInvitationRow>> ReadAsync(InvitationState? status, DateTimeOffset now, PageCursor.Cursor? after,
         int count, CancellationToken cancellationToken)
     {
         var query = context.AdminInvitations.AsNoTracking();
