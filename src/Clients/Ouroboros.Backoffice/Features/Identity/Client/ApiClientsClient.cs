@@ -14,14 +14,23 @@ internal sealed class ApiClientsClient(GatewayHttp gateway)
     public const int PageLimit = 100;
     private const string ApiClientsPath = "api/v1/admin/identity/api-clients";
 
-    public Task<GatewayResult<CursorPage<ApiClient>>> ListAsync(string accessToken, string? after, CancellationToken cancellationToken) =>
+    // active=true traz só os ativos, active=false só os desativados e nulo, todos.
+    public Task<GatewayResult<CursorPage<ApiClient>>> ListAsync(
+        string accessToken,
+        bool? active,
+        string? after,
+        CancellationToken cancellationToken) =>
         gateway.SendAsync(
-            () => GatewayHttp.Authorized(HttpMethod.Get, PagePath(after), accessToken),
+            () => GatewayHttp.Authorized(HttpMethod.Get, PagePath(active, after), accessToken),
             static async (response, token) =>
                 await response.Content.ReadFromJsonAsync<PageBody>(token) is { Data: { } data } page
                     ? new CursorPage<ApiClient>([.. data.Select(ToApiClient)], page.HasMore, page.NextCursor)
                     : null,
             cancellationToken);
+
+    // Todos os integradores do filtro, seguindo o cursor: a listagem não informa total.
+    public Task<GatewayResult<IReadOnlyList<ApiClient>>> ListAllAsync(string accessToken, bool active, CancellationToken cancellationToken) =>
+        CursorPage<ApiClient>.ReadAllAsync(after => ListAsync(accessToken, active, after, cancellationToken));
 
     // 201 com client_id e client_secret, a única resposta que traz o secret. Ele segue direto para a tela: este cliente
     // não o guarda nem o registra. Descrição em branco vai nula, e o serviço a grava como texto vazio.
@@ -58,9 +67,14 @@ internal sealed class ApiClientsClient(GatewayHttp gateway)
             static (_, _) => Task.FromResult(true),
             cancellationToken);
 
-    private static string PagePath(string? after)
+    private static string PagePath(bool? active, string? after)
     {
         var path = $"{ApiClientsPath}?limit={PageLimit}";
+        if (active is { } filter)
+        {
+            path += filter ? "&active=true" : "&active=false";
+        }
+
         return after is null ? path : $"{path}&after={Uri.EscapeDataString(after)}";
     }
 

@@ -1,0 +1,147 @@
+@page "/"
+@implements IDisposable
+@using System.Globalization
+@using Ouroboros.Backoffice.Infrastructure
+@inject IEnumerable<IOverviewCard> CardRegistrations
+@inject IEnumerable<IPendingActionSource> PendingSources
+@inject TimeProvider Time
+@inject PersistentComponentState ApplicationState
+
+@* Visão geral (#152): cartões e pendências contribuídos por cada Features/<Serviço> (IOverviewCard e
+   IPendingActionSource), sem tipos de Features aqui. Cada cartão é renderizado por DynamicComponent e carrega e falha
+   sozinho; a página só junta as pendências e as ordena por prazo. *@
+
+<PageTitle>Visão geral · Ouroboros Backoffice</PageTitle>
+
+<header class="o-page-header">
+    <p class="o-page-header__trail">Backoffice <span aria-hidden="true">/</span> Visão geral</p>
+    <h1 class="o-page-header__title">Visão geral</h1>
+    <p class="o-page-header__lead">
+        Indicadores e pendências dos serviços do backend. Cada cartão consulta só o próprio serviço pelo AdminGateway e,
+        se ele estiver indisponível, avisa sem afetar os demais.
+    </p>
+</header>
+
+<div class="o-overview">
+    <div class="o-overview__cards">
+        @foreach (var (card, index) in Cards.Select((card, index) => (card, index)))
+        {
+            <section class="o-stat" aria-labelledby="cartao-@index">
+                <h2 class="o-stat__label" id="cartao-@index">@card.Title</h2>
+                <ErrorBoundary>
+                    <ChildContent>
+                        <DynamicComponent Type="card.Component" />
+                    </ChildContent>
+                    <ErrorContent>
+                        <ProblemAlert Title="Não foi possível mostrar este cartão." />
+                    </ErrorContent>
+                </ErrorBoundary>
+            </section>
+        }
+    </div>
+
+    <section class="o-panel o-actions" aria-labelledby="acoes-title">
+        <div class="o-actions__header">
+            <h2 id="acoes-title" class="o-panel__title">Exige sua ação</h2>
+            @if (Pending is { Items.Count: > 0 and var count })
+            {
+                <span class="o-actions__count">@DisplayFormat.Quantity(count, "", "pendência", "pendências")</span>
+            }
+        </div>
+
+        @if (Pending is null)
+        {
+            <p class="o-actions__empty">Carregando pendências…</p>
+        }
+        else
+        {
+            @foreach (var problem in Pending.Problems)
+            {
+                <ProblemAlert Title="@problem.Title" Detail="@problem.Detail" TraceId="@problem.TraceId" Unavailable="@problem.IsUnavailable" />
+            }
+
+            @if (Pending.Items.Count > 0)
+            {
+                <ul class="o-actions__list">
+                    @foreach (var action in Pending.Items)
+                    {
+                        <li class="o-action">
+                            <div class="o-action__body">
+                                <p class="o-action__text">@action.Text</p>
+                                <p class="o-action__context">@action.Context</p>
+                            </div>
+                            <time class="o-action__deadline" datetime="@action.Deadline.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)">
+                                expira em @DisplayFormat.Remaining(action.Deadline - Time.GetUtcNow())
+                            </time>
+                            <a class="o-btn o-btn--ghost o-btn--sm" href="@action.Href">
+                                @action.ActionLabel<span class="o-sr-only">: @action.Text</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+            else if (Pending.Problems.Count == 0)
+            {
+                <p class="o-actions__empty">Nenhuma pendência exige sua ação agora.</p>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private const string StateKey = "shell-overview-pending";
+
+    private PersistingComponentStateSubscription _persisting;
+
+    private IEnumerable<IOverviewCard> Cards =>
+        CardRegistrations.OrderBy(card => card.Order).ThenBy(card => card.Title, StringComparer.Ordinal);
+
+    private PendingState? Pending { get; set; }
+
+    // Pendências lidas na pré-renderização e repassadas ao circuito, sem nova chamada; os cartões fazem o mesmo.
+    protected override async Task OnInitializedAsync()
+    {
+        _persisting = ApplicationState.RegisterOnPersisting(() =>
+        {
+            ApplicationState.PersistAsJson(StateKey, Pending);
+            return Task.CompletedTask;
+        });
+
+        if (ApplicationState.TryTakeFromJson<PendingState>(StateKey, out var restored) && restored is not null)
+        {
+            Pending = restored;
+            return;
+        }
+
+        Pending = await ReadPendingAsync();
+    }
+
+    // Uma fonte que falha mostra o próprio problema; as demais continuam listadas. Itens de todas as fontes vêm
+    // juntos, do menor prazo para o maior.
+    private async Task<PendingState> ReadPendingAsync()
+    {
+        var items = new List<PendingAction>();
+        var problems = new List<GatewayProblem>();
+        foreach (var source in PendingSources)
+        {
+            if (await source.ReadAsync(CancellationToken.None) is not { } read)
+            {
+                continue;
+            }
+
+            items.AddRange(read.Items);
+            if (read.Problem is { } problem)
+            {
+                problems.Add(problem);
+            }
+        }
+
+        return new PendingState(
+            [.. items.OrderBy(item => item.Deadline).ThenBy(item => item.Text, StringComparer.Ordinal)],
+            problems);
+    }
+
+    public void Dispose() => _persisting.Dispose();
+
+    private sealed record PendingState(IReadOnlyList<PendingAction> Items, IReadOnlyList<GatewayProblem> Problems);
+}

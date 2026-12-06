@@ -73,37 +73,28 @@ internal sealed class AdminInvitationsClient(GatewayHttp gateway)
                 return GatewayResult<AdminInvitation>.Success(found);
             }
 
-            after = NextAfter(current, after);
+            after = current.NextAfter(after);
         }
         while (after is not null);
 
         return GatewayResult<AdminInvitation>.Failure(new GatewayProblem(StatusCodes.Status404NotFound, "Convite não encontrado.", null, false));
     }
 
+    // Todos os convites de um estado, seguindo o cursor: a listagem não informa total.
+    public Task<GatewayResult<IReadOnlyList<AdminInvitation>>> ListAllAsync(
+        string accessToken,
+        AdminInvitationStatus status,
+        CancellationToken cancellationToken) =>
+        CursorPage<AdminInvitation>.ReadAllAsync(after => ListAsync(accessToken, status, after, cancellationToken));
+
     // Pendências que o administrador atual pode decidir: pendentes dentro do prazo com canDecide, como o serviço decide.
     public async Task<GatewayResult<int>> CountDecidableAsync(string accessToken, CancellationToken cancellationToken)
     {
-        var count = 0;
-        string? after = null;
-        do
-        {
-            var page = await ListAsync(accessToken, AdminInvitationStatus.PendingApproval, after, cancellationToken);
-            if (page.Value is not { } current)
-            {
-                return GatewayResult<int>.Failure(page.Problem!);
-            }
-
-            count += current.Items.Count(invitation => invitation.CanDecide);
-            after = NextAfter(current, after);
-        }
-        while (after is not null);
-
-        return GatewayResult<int>.Success(count);
+        var pending = await ListAllAsync(accessToken, AdminInvitationStatus.PendingApproval, cancellationToken);
+        return pending.Value is { } invitations
+            ? GatewayResult<int>.Success(invitations.Count(invitation => invitation.CanDecide))
+            : GatewayResult<int>.Failure(pending.Problem!);
     }
-
-    // Cursor da próxima página; um cursor que não avança encerra a leitura em vez de repetir a mesma página.
-    private static string? NextAfter(CursorPage<AdminInvitation> page, string? after) =>
-        page.HasMore && page.NextCursor != after ? page.NextCursor : null;
 
     private static string PagePath(AdminInvitationStatus? status, string? after)
     {

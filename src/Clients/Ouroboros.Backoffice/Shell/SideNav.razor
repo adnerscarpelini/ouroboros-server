@@ -2,9 +2,9 @@
 @inject MenuBadges MenuBadges
 
 <nav class="o-sidenav" aria-label="Áreas do backoffice">
-    <NavLink class="o-sidenav__item" ActiveClass="is-active" href="@BackofficeMenu.Home.Href" Match="NavLinkMatch.All">
-        <MudIcon Icon="@BackofficeMenu.Home.Icon" Size="Size.Small" aria-hidden="true" />
-        <span>@BackofficeMenu.Home.Title</span>
+    <NavLink class="o-sidenav__item" ActiveClass="is-active" href="@BackofficeMenu.Overview.Href" Match="NavLinkMatch.All">
+        <MudIcon Icon="@BackofficeMenu.Overview.Icon" Size="Size.Small" aria-hidden="true" />
+        <span>@BackofficeMenu.Overview.Title</span>
     </NavLink>
 
     @foreach (var group in BackofficeMenu.Groups.Where(group => group.Items.Count > 0))

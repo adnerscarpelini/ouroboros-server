@@ -33,7 +33,7 @@ public sealed class ApiClientsClientTests
             }),
         };
 
-        var page = (await CreateClient(gateway).ListAsync("access-1", "a/b+c", Cancellation)).Value!;
+        var page = (await CreateClient(gateway).ListAsync("access-1", null, "a/b+c", Cancellation)).Value!;
 
         var request = Assert.Single(gateway.Requests);
         Assert.Equal(("GET", ListPath, "?limit=100&after=a%2Fb%2Bc", "Bearer access-1"), (request.Method, request.Path, request.Query, request.Authorization));
@@ -56,9 +56,53 @@ public sealed class ApiClientsClientTests
     {
         var gateway = new FakeAdminGateway { Route = (_, _) => Json(new { data = Array.Empty<object>(), hasMore = false }) };
 
-        await CreateClient(gateway).ListAsync("access-1", null, Cancellation);
+        await CreateClient(gateway).ListAsync("access-1", null, null, Cancellation);
 
         Assert.Equal("?limit=100", Assert.Single(gateway.Requests).Query);
+    }
+
+    [Theory]
+    [InlineData(true, "?limit=100&active=true")]
+    [InlineData(false, "?limit=100&active=false")]
+    public async Task List_sends_the_active_filter(bool active, string query)
+    {
+        var gateway = new FakeAdminGateway { Route = (_, _) => Json(new { data = Array.Empty<object>(), hasMore = false }) };
+
+        await CreateClient(gateway).ListAsync("access-1", active, null, Cancellation);
+
+        Assert.Equal(query, Assert.Single(gateway.Requests).Query);
+    }
+
+    [Fact]
+    public async Task List_all_follows_the_cursor_with_the_filter_until_the_last_page()
+    {
+        var gateway = new FakeAdminGateway
+        {
+            Route = (request, _) => request.RequestUri!.Query.Contains("after=", StringComparison.Ordinal)
+                ? Json(new { data = new[] { ApiClientJson(Guid.NewGuid(), "segunda") }, hasMore = false })
+                : Json(new { data = new[] { ApiClientJson(ClientId, "primeira") }, hasMore = true, nextCursor = "cursor-2" }),
+        };
+
+        var all = (await CreateClient(gateway).ListAllAsync("access-1", true, Cancellation)).Value!;
+
+        Assert.Equal(["primeira", "segunda"], all.Select(client => client.Name));
+        Assert.Equal(["?limit=100&active=true", "?limit=100&active=true&after=cursor-2"], gateway.Requests.Select(request => request.Query));
+    }
+
+    [Fact]
+    public async Task List_all_stops_at_the_first_problem()
+    {
+        var gateway = new FakeAdminGateway
+        {
+            Route = (request, _) => request.RequestUri!.Query.Contains("after=", StringComparison.Ordinal)
+                ? Problem(HttpStatusCode.BadGateway, "Bad Gateway", "trace-1")
+                : Json(new { data = new[] { ApiClientJson(ClientId, "primeira") }, hasMore = true, nextCursor = "cursor-2" }),
+        };
+
+        var result = await CreateClient(gateway).ListAllAsync("access-1", false, Cancellation);
+
+        Assert.Null(result.Value);
+        Assert.Equal((true, "trace-1"), (result.Problem!.IsUnavailable, result.Problem.TraceId));
     }
 
     [Fact]

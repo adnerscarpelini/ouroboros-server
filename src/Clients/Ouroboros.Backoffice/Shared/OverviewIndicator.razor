@@ -1,0 +1,36 @@
+@* Corpo de um cartão da visão geral: valor grande e linhas de contexto, ou o problema do serviço do cartão, ou o
+   carregamento. O título fica com a página (Shell/Overview.razor). Os parâmetros são os campos do GatewayProblem, como
+   em ProblemAlert, porque componentes Razor são públicos e não expõem tipos internos. *@
+@if (ProblemTitle is not null)
+{
+    <ProblemAlert Title="@ProblemTitle" Detail="@ProblemDetail" TraceId="@TraceId" Unavailable="@Unavailable" />
+}
+else if (Value is null)
+{
+    <p class="o-stat__loading">Carregando…</p>
+}
+else
+{
+    <p class="o-stat__value">@Value</p>
+    <div class="o-stat__context">@ChildContent</div>
+}
+
+@code {
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public string? ProblemTitle { get; set; }
+
+    [Parameter]
+    public string? ProblemDetail { get; set; }
+
+    [Parameter]
+    public string? TraceId { get; set; }
+
+    [Parameter]
+    public bool Unavailable { get; set; }
+}

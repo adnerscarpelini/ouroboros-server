@@ -8,12 +8,19 @@ Os valores de cor, tipografia, raio e movimento **não são repetidos aqui**: a 
 
 | Tela | Mockup | Issue |
 | --- | --- | --- |
-| Visão geral | [visao-geral.png](visao-geral.png) | [#140](https://github.com/adnerscarpelini/ouroboros-server/issues/140) ([composição decidida](../../docs/architecture/backoffice.md#visão-geral)); tela na [#152](https://github.com/adnerscarpelini/ouroboros-server/issues/152) e na [#153](https://github.com/adnerscarpelini/ouroboros-server/issues/153) |
+| Visão geral | [visao-geral.png](visao-geral.png) | [#140](https://github.com/adnerscarpelini/ouroboros-server/issues/140) ([composição decidida](../../docs/architecture/backoffice.md#visão-geral)); cartões de Identity na [#152](https://github.com/adnerscarpelini/ouroboros-server/issues/152); clientes e sessões na [#153](https://github.com/adnerscarpelini/ouroboros-server/issues/153) |
 | Convites de administrador | [convites.png](convites.png) | [#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137) |
 | Integradores | [integradores.png](integradores.png) | [#139](https://github.com/adnerscarpelini/ouroboros-server/issues/139) |
 | Parâmetros do sistema | [parametros.png](parametros.png) | [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) |
 
 O login e o layout autenticado foram implementados na [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134), a tela de parâmetros na [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) e a de convites na [#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137), que separa recusados e expirados em abas próprias e não mostra contagem por aba nem aprovadores, porque a listagem filtra um estado por vez e não informa os aprovadores. A de integradores veio na [#139](https://github.com/adnerscarpelini/ouroboros-server/issues/139): a criação aparece com hora, no formato UTC fixo das demais telas (`13/11/2026 09:30 UTC`), em vez de só o dia; filtro e contagem de ativos e desativados valem para a página carregada, porque a listagem não tem busca nem total; e o painel de desativação mostra o autor do cadastro pelo `ExternalId` encurtado, porque o contrato não traz o e-mail. Os prints reais estão na [galeria de telas](../../docs/screenshots/README.md).
+
+A visão geral veio na [#152](https://github.com/adnerscarpelini/ouroboros-server/issues/152) só com os indicadores da primeira versão que já tinham fonte ([implementação](../../docs/architecture/backoffice.md#implementação-da-visão-geral)). Diferenças em relação ao mockup:
+
+- **Cabeçalho.** Título "Visão geral" e uma frase sobre os cartões, sem a saudação com nome (o contrato de `/me` não tem nome de exibição) e sem a frase-resumo das pendências. Não há "Exportar auditoria", que depende da trilha unificada da [#154](https://github.com/adnerscarpelini/ouroboros-server/issues/154), nem "Convidar administrador", que continua na tela de convites.
+- **Cartões.** Só Convites pendentes e Integradores ativos. Clientes ativos e Sessões ativas, as duas primeiras posições, ficam para a [#153](https://github.com/adnerscarpelini/ouroboros-server/issues/153). O cartão de convites tem duas linhas de contexto, uma com quantos aguardam sua decisão e outra, em âmbar quando há algum, com quantos expiram em menos de 6 h. O de integradores diz "desativados nos últimos 7 dias", a janela calculada, em vez de "esta semana".
+- **Exige sua ação.** Só convites que o administrador pode decidir. A linha de contexto traz o e-mail do solicitante, porque a listagem não tem nome, e o botão "Revisar" usa o estilo secundário. Fica fora a retomada de entregas de e-mail, que depende da [#155](https://github.com/adnerscarpelini/ouroboros-server/issues/155).
+- **Fora da primeira versão.** Atividade auditada ([#154](https://github.com/adnerscarpelini/ouroboros-server/issues/154)), Saúde dos serviços e Entrega de e-mails ([#155](https://github.com/adnerscarpelini/ouroboros-server/issues/155)). Sem a coluna da direita, o bloco "Exige sua ação" ocupa toda a largura. A indisponibilidade aparece dentro do cartão afetado, com o `traceId`.
 
 ![Visão geral](visao-geral.png)
 
