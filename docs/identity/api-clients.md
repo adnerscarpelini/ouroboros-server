@@ -84,6 +84,10 @@ Identity trava primeiro o usuário e depois o client, confirma reautenticação 
 
 Depois do commit, as credenciais não emitem novos tokens e a próxima validação de um JWT já emitido recusa o integrador. Isso não cancela uma requisição cuja validação terminou antes do commit; a garantia é sobre a próxima validação autoritativa, sem janela de cache ou propagação por evento.
 
+## Tela no backoffice
+
+Desde a [#139](https://github.com/adnerscarpelini/ouroboros-server/issues/139), o [backoffice](../architecture/backoffice.md#integradores) usa a listagem, o cadastro e a desativação acima, pelo `AdminGateway`, em `/identity/api-clients`. O `client_secret` devolvido no cadastro aparece uma única vez, só no estado da tela, e sai dela quando o painel é fechado. Filtro por nome ou `client_id` e contagem valem para as páginas carregadas, porque a listagem não tem busca nem total.
+
 ## Implantação e verificação
 
 Atualize **Notifications antes de Identity**, pois os fluxos do lote usam os propósitos `admin-invitation`, `admin-notice` e `api-client-notice` no envelope v1. Aplique explicitamente as migrations `AddAdminInvitations`, `AddApiClients` e `AddApiClientDeactivationAudit` com a credencial migradora de Identity; não use a role de runtime para migrations. A migration de auditoria é `20261028091043_AddApiClientDeactivationAudit`.

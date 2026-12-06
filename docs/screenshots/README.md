@@ -2,7 +2,7 @@
 
 Prints reais do backoffice em execução no sandbox local, com os dados fictícios do universo Star Wars carregados pelas APIs. Nenhum dado real, credencial, token ou endereço interno aparece: o e-mail exibido é de um administrador fictício do sandbox.
 
-Capturas com a identidade visual da [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124), o login e o layout da [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134) a tela de parâmetros da [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) e a tela de convites da [#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137) (prints do layout e dos parâmetros refeitos após a #137, com o item Convites e seu contador no menu): tema escuro (padrão), Chrome headless em 1440x900, telas de gestão na altura total da página, celular em 375x812 e animações desligadas (`prefers-reduced-motion`). O padrão visual das próximas telas está nos [mockups](../../design/backoffice/README.md), que não são prints e por isso ficam fora desta galeria.
+Capturas com a identidade visual da [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124), o login e o layout da [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134), a tela de parâmetros da [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135), a tela de convites da [#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137) e a tela de integradores da [#139](https://github.com/adnerscarpelini/ouroboros-server/issues/139) (prints do layout, dos convites e dos parâmetros refeitos após a #139, com o item Integradores no menu; login, login recusado e página não encontrada não mudaram): tema escuro (padrão), Chrome headless em 1440x900, telas de gestão na altura total da página, celular em 375x812 e animações desligadas (`prefers-reduced-motion`). O padrão visual das próximas telas está nos [mockups](../../design/backoffice/README.md), que não são prints e por isso ficam fora desta galeria.
 
 ## Login
 
@@ -20,17 +20,17 @@ Credenciais inválidas, conta de cliente, conta inativa ou bloqueada recebem a m
 
 Menu lateral com a página inicial e os grupos por serviço do backend, troca de tema no topo e, no rodapé do menu, o administrador da sessão com o botão de sair. Grupos sem telas ainda ficam ocultos. O item Convites mostra quantas pendências o administrador da sessão pode decidir.
 
-![Layout do backoffice com o menu lateral (Início e o grupo Identity com Convites, com o contador 2, e Parâmetros), o cartão do administrador com o papel Admin e o botão de sair, e a página inicial "Boas-vindas ao backoffice"](home.png)
+![Layout do backoffice com o menu lateral (Início e o grupo Identity com Convites, com o contador 2, Integradores e Parâmetros), o cartão do administrador com o papel Admin e o botão de sair, e a página inicial "Boas-vindas ao backoffice"](home.png)
 
 ## No celular
 
 Abaixo de 900 px, o menu lateral fica empilhado acima do conteúdo.
 
-<img src="home-mobile.png" alt="Layout no celular, com a marca, o menu (Início e Identity com Convites e Parâmetros) e o cartão do administrador empilhados acima da página inicial" width="250">
+<img src="home-mobile.png" alt="Layout no celular, com a marca, o menu (Início e Identity com Convites, Integradores e Parâmetros) e o cartão do administrador empilhados acima da página inicial" width="250">
 
 ## Tema claro
 
-![Layout do backoffice no tema claro, com o mesmo menu lateral e a página inicial sobre fundo claro](home-light.png)
+![Layout do backoffice no tema claro, com o mesmo menu lateral (Convites com o contador 2, Integradores e Parâmetros) e a página inicial sobre fundo claro](home-light.png)
 
 ## Convites de administrador
 
@@ -67,6 +67,42 @@ Senha incorreta, prazo vencido ou decisão já registrada por outro administrado
 O formulário pede o e-mail do convidado e a senha atual. Domínio e duplicidade são conferidos pelo serviço, e o e-mail digitado continua no campo quando ele recusa.
 
 ![Formulário "Novo convite" com o alerta "Convite inválido." devolvido pelo serviço para um e-mail fora do domínio permitido, que continua no campo, e a senha vazia](admin-invitations-new.png)
+
+## Integradores
+
+Sistemas parceiros que emitem tokens por client credentials, numa tabela com nome, descrição, `client_id` encurtado, estado e criação em UTC; só os ativos têm o botão Desativar ([#139](https://github.com/adnerscarpelini/ouroboros-server/issues/139)).
+
+![Tabela de integradores com Cantina de Mos Eisley Pagamentos desativada, Clã Bancário Intergaláctico e Banco Galáctico de Coruscant ativos com o botão Desativar, a busca "Filtrar por nome ou client_id", a contagem "2 ativos · 1 desativado" e, ao lado, o painel "Como funciona"](api-clients.png)
+
+## Filtro
+
+A busca filtra por parte do nome ou do `client_id`, sem diferenciar maiúsculas. Filtro e contagem valem para a página carregada, porque a listagem não tem busca nem total.
+
+![Busca "banco" deixando só Banco Galáctico de Coruscant na tabela, com a contagem ainda em "2 ativos · 1 desativado"](api-clients-filter.png)
+
+## Novo integrador
+
+O formulário pede nome, descrição opcional e a senha atual; o serviço gera o `client_id` e o secret. Com o formulário aberto, o botão "Novo integrador" fica desabilitado.
+
+![Painel "Novo integrador" com o nome Frota Rebelde de Hoth, a descrição "Logística de suprimentos da Base Echo", a senha mascarada e os botões Cancelar e Cadastrar](api-clients-new.png)
+
+## Cadastro recusado pelo serviço
+
+A mensagem do serviço aparece acima do formulário; nome e descrição continuam nos campos e a senha volta vazia.
+
+![Painel "Novo integrador" com o alerta "E-mail ou senha inválidos.", o nome e a descrição mantidos e o campo de senha vazio](api-clients-error.png)
+
+## Secret exibido uma única vez
+
+O cadastro aceito mostra `client_id` e `client_secret` uma vez, com aviso e botões de copiar. Enquanto o painel está aberto, "Novo integrador" e Desativar ficam desabilitados e sair da página pede confirmação; "Já guardei, fechar" tira o secret da tela. O integrador deste print foi criado só para a captura, num sandbox descartável, e desativado em seguida: o secret não vale em lugar nenhum.
+
+![Painel "Integrador cadastrado" de Frota Rebelde de Hoth com o aviso "Guarde o secret agora", o client_id e o client_secret com botões Copiar e o botão "Já guardei, fechar"; na tabela, o novo integrador no topo, a contagem "3 ativos · 1 desativado" e os botões Desativar esmaecidos](api-clients-secret.png)
+
+## Desativação
+
+A desativação pede a senha atual no painel, que mostra estado, criação e o autor do cadastro pelo identificador encurtado. Não há reativação; repetir a desativação de um integrador já desativado não gera erro.
+
+![Painel "Desativar integrador" de Banco Galáctico de Coruscant, com a linha selecionada na tabela, estado Ativo, criação em UTC, "Criado por" com o identificador encurtado, o aviso de que não há reativação, a senha mascarada e os botões Cancelar e "Desativar integrador" em vermelho](api-clients-deactivate.png)
 
 ## Parâmetros do sistema
 
