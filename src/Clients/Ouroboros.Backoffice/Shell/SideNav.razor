@@ -1,3 +1,6 @@
+@implements IDisposable
+@inject MenuBadges MenuBadges
+
 <nav class="o-sidenav" aria-label="Áreas do backoffice">
     <NavLink class="o-sidenav__item" ActiveClass="is-active" href="@BackofficeMenu.Home.Href" Match="NavLinkMatch.All">
         <MudIcon Icon="@BackofficeMenu.Home.Icon" Size="Size.Small" aria-hidden="true" />
@@ -14,9 +17,46 @@
                     <NavLink class="o-sidenav__item" ActiveClass="is-active" href="@item.Href" Match="NavLinkMatch.Prefix">
                         <MudIcon Icon="@item.Icon" Size="Size.Small" aria-hidden="true" />
                         <span>@item.Title</span>
+                        @if (Badges?.GetValueOrDefault(item.Href) is > 0 and var count)
+                        {
+                            <span class="o-badge" title="@count para você decidir">
+                                <span aria-hidden="true">@count</span><span class="o-sr-only">, @count para você decidir</span>
+                            </span>
+                        }
                     </NavLink>
                 </li>
             }
         </ul>
     }
 </nav>
+
+@code {
+    // Lidos na pré-renderização e repassados ao circuito, sem nova chamada; relidos quando uma tela avisa que mudaram.
+    [PersistentState]
+    public Dictionary<string, int>? Badges { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        MenuBadges.Changed += ReloadAsync;
+        Badges ??= await MenuBadges.ReadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            var badges = await MenuBadges.ReadAsync();
+            await InvokeAsync(() =>
+            {
+                Badges = badges;
+                StateHasChanged();
+            });
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
+
+    public void Dispose() => MenuBadges.Changed -= ReloadAsync;
+}

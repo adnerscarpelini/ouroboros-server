@@ -964,6 +964,297 @@ body {
     font-size: 13px;
 }
 
+/* Convites de administrador (#137): abas por estado, lista com avatar e selo, prazo e linha do tempo. */
+
+.o-page-header--action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px 24px;
+}
+
+.o-tabs {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 20px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--o-border);
+}
+
+.o-tabs__item {
+    flex: none;
+    padding: 10px 12px;
+    border-bottom: 2px solid transparent;
+    color: var(--o-text-muted);
+    font-size: 14px;
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--o-dur-fast) var(--o-ease), border-color var(--o-dur-fast) var(--o-ease);
+}
+
+.o-tabs__item:hover {
+    color: var(--o-text);
+}
+
+.o-tabs__item.is-active {
+    color: var(--o-text);
+    border-bottom-color: var(--o-accent);
+    font-weight: 600;
+}
+
+:root .o-tabs__item:focus-visible {
+    outline-offset: -2px;
+}
+
+/* Contador de pendências no item do menu: fundo no acento, texto escuro. */
+.o-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 20px;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--o-accent);
+    color: var(--o-on-accent);
+    font-size: 12px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.o-chip--accent {
+    color: var(--o-accent-text);
+    background: var(--o-accent-soft);
+    border-color: var(--o-accent-border);
+}
+
+.o-chip--success {
+    color: var(--o-success);
+    background: var(--o-success-soft);
+    border-color: currentColor;
+}
+
+.o-chip--danger {
+    color: var(--o-danger);
+    background: var(--o-danger-soft);
+    border-color: currentColor;
+}
+
+.o-text-success {
+    color: var(--o-success);
+}
+
+.o-text-warning {
+    color: var(--o-warning);
+}
+
+.o-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--o-surface-hover);
+    border: 1px solid var(--o-border-strong);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.o-invite-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.o-invite-list > li + li {
+    border-top: 1px solid var(--o-border);
+}
+
+.o-invite-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    border-left: 2px solid transparent;
+    color: var(--o-text);
+    text-decoration: none;
+    transition: background var(--o-dur-fast) var(--o-ease);
+}
+
+.o-invite-row:hover {
+    background: var(--o-surface-hover);
+}
+
+:root .o-invite-row:focus-visible {
+    outline-offset: -2px;
+    border-radius: 0;
+}
+
+.o-invite-row.is-selected {
+    background: var(--o-accent-soft);
+    border-left-color: var(--o-accent);
+}
+
+.o-invite-row__main {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.o-invite-row__email {
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.o-invite-row__meta {
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-invite-row__state {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+}
+
+.o-invite-row__deadline {
+    color: var(--o-warning);
+    font-size: 12px;
+}
+
+.o-detail__eyebrow {
+    margin: 0 0 4px;
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-detail__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.o-detail__id {
+    margin: 4px 0 0;
+    color: var(--o-text-subtle);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.o-detail__section {
+    padding-top: 14px;
+    border-top: 1px solid var(--o-border);
+}
+
+.o-detail__heading {
+    margin: 0 0 10px;
+    color: var(--o-text-subtle);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.o-detail__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.o-detail__buttons--split > .o-btn {
+    flex: 1 1 140px;
+}
+
+/* Barra de prazo: fração já consumida, em âmbar; vencida, em vermelho. O trilho aparece mesmo com o prazo intacto. */
+.o-deadline {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--o-border-strong);
+}
+
+.o-deadline__bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--o-warning);
+}
+
+.o-deadline.is-over .o-deadline__bar {
+    background: var(--o-danger);
+}
+
+/* E-mail quebra no ponto marcado antes do @, não em qualquer caractere. */
+.o-facts-list .o-email {
+    overflow-wrap: break-word;
+}
+
+/* Linha do tempo: ponto cheio (feito), vazado no acento (em curso), cinza (futuro), vermelho (encerrado sem sucesso).
+   O instante e a observação ficam abaixo do texto, que ocupa a largura toda do painel. */
+.o-timeline {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.o-timeline__step {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+}
+
+.o-timeline__dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--o-success);
+    background: var(--o-success);
+    transform: translateY(1px);
+}
+
+.o-timeline__step--current .o-timeline__dot {
+    border-color: var(--o-accent);
+    background: transparent;
+}
+
+.o-timeline__step--future .o-timeline__dot {
+    border-color: var(--o-text-subtle);
+    background: transparent;
+}
+
+.o-timeline__step--failed .o-timeline__dot {
+    border-color: var(--o-danger);
+    background: var(--o-danger);
+}
+
+.o-timeline__step--future .o-timeline__text {
+    color: var(--o-text-muted);
+}
+
+.o-timeline__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.o-timeline__note {
+    color: var(--o-text-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 1199px) {
     .o-workspace {
         grid-template-columns: minmax(0, 1fr);
@@ -976,6 +1267,14 @@ body {
     }
 
     .o-param-row .o-chip {
+        display: none;
+    }
+
+    .o-invite-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .o-invite-row .o-avatar {
         display: none;
     }
 }

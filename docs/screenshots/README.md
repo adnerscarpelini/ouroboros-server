@@ -2,7 +2,7 @@
 
 Prints reais do backoffice em execução no sandbox local, com os dados fictícios do universo Star Wars carregados pelas APIs. Nenhum dado real, credencial, token ou endereço interno aparece: o e-mail exibido é de um administrador fictício do sandbox.
 
-Capturas com a identidade visual da [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124), o login e o layout da [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134) e a tela de parâmetros da [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) (prints do layout refeitos após a #135, com o grupo Identity no menu): tema escuro (padrão), Chrome headless em 1440x900, telas de gestão na altura total da página, celular em 375x812 e animações desligadas (`prefers-reduced-motion`). O padrão visual das próximas telas está nos [mockups](../../design/backoffice/README.md), que não são prints e por isso ficam fora desta galeria.
+Capturas com a identidade visual da [#124](https://github.com/adnerscarpelini/ouroboros-server/issues/124), o login e o layout da [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134) a tela de parâmetros da [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) e a tela de convites da [#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137) (prints do layout e dos parâmetros refeitos após a #137, com o item Convites e seu contador no menu): tema escuro (padrão), Chrome headless em 1440x900, telas de gestão na altura total da página, celular em 375x812 e animações desligadas (`prefers-reduced-motion`). O padrão visual das próximas telas está nos [mockups](../../design/backoffice/README.md), que não são prints e por isso ficam fora desta galeria.
 
 ## Login
 
@@ -18,19 +18,55 @@ Credenciais inválidas, conta de cliente, conta inativa ou bloqueada recebem a m
 
 ## Layout autenticado
 
-Menu lateral com a página inicial e os grupos por serviço do backend, troca de tema no topo e, no rodapé do menu, o administrador da sessão com o botão de sair. Grupos sem telas ainda ficam ocultos.
+Menu lateral com a página inicial e os grupos por serviço do backend, troca de tema no topo e, no rodapé do menu, o administrador da sessão com o botão de sair. Grupos sem telas ainda ficam ocultos. O item Convites mostra quantas pendências o administrador da sessão pode decidir.
 
-![Layout do backoffice com o menu lateral (Início e o grupo Identity com Parâmetros), o cartão do administrador com o papel Admin e o botão de sair, e a página inicial "Boas-vindas ao backoffice"](home.png)
+![Layout do backoffice com o menu lateral (Início e o grupo Identity com Convites, com o contador 2, e Parâmetros), o cartão do administrador com o papel Admin e o botão de sair, e a página inicial "Boas-vindas ao backoffice"](home.png)
 
 ## No celular
 
 Abaixo de 900 px, o menu lateral fica empilhado acima do conteúdo.
 
-<img src="home-mobile.png" alt="Layout no celular, com a marca, o menu (Início e Identity / Parâmetros) e o cartão do administrador empilhados acima da página inicial" width="250">
+<img src="home-mobile.png" alt="Layout no celular, com a marca, o menu (Início e Identity com Convites e Parâmetros) e o cartão do administrador empilhados acima da página inicial" width="250">
 
 ## Tema claro
 
 ![Layout do backoffice no tema claro, com o mesmo menu lateral e a página inicial sobre fundo claro](home-light.png)
+
+## Convites de administrador
+
+Convites por estado, em abas: a das pendências abre primeiro, com o prazo restante de cada uma e o selo "Aguardando você" nas que o administrador da sessão pode decidir ([#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137)).
+
+![Aba "Aguardando aprovação" com três convites pendentes, dois com o selo "Aguardando você" e um "Aguardando aprovação", cada um com o solicitante, a criação em UTC e "expira em", e o contador 2 no item Convites do menu](admin-invitations.png)
+
+## Detalhe e linha do tempo
+
+O convite selecionado mostra solicitante, domínio, prazo com a barra de tempo e a linha do tempo. A senha atual e os botões Recusar e Aprovar convite só aparecem quando o serviço permite a decisão.
+
+![Convite ahsoka.tano selecionado, com estado, solicitante, domínio, "expira em", a barra de prazo, o campo de senha atual, os botões Recusar e Aprovar convite e a linha do tempo com a criação feita, a decisão em curso e a conclusão futura](admin-invitations-detail.png)
+
+## Convite próprio
+
+Quem pediu o convite não decide: o painel explica que só outro aprovador designado pode aprovar ou recusar.
+
+![Convite ezra.bridger, pedido pela administradora da sessão, sem campo de senha nem botões de decisão e com a explicação de que só um aprovador designado diferente do solicitante decide](admin-invitations-own.png)
+
+## Convite aprovado
+
+Depois da aprovação, a tela vai para a aba "Aguardando o convidado" com o convite selecionado, o aviso e a linha do tempo atualizada com o aprovador e a validade do link.
+
+![Aba "Aguardando o convidado" com o convite rey.skywalker selecionado, o aviso "Convite aprovado", o selo "Link enviado", o link válido até um instante em UTC e a linha do tempo com a aprovação pela administradora da sessão](admin-invitations-approved.png)
+
+## Decisão recusada pelo serviço
+
+Senha incorreta, prazo vencido ou decisão já registrada por outro administrador: o painel mostra a mensagem do serviço e a lista é relida.
+
+![Convite ahsoka.tano com o alerta "E-mail ou senha inválidos." acima dos dados do convite e o campo de senha vazio](admin-invitations-error.png)
+
+## Novo convite
+
+O formulário pede o e-mail do convidado e a senha atual. Domínio e duplicidade são conferidos pelo serviço, e o e-mail digitado continua no campo quando ele recusa.
+
+![Formulário "Novo convite" com o alerta "Convite inválido." devolvido pelo serviço para um e-mail fora do domínio permitido, que continua no campo, e a senha vazia](admin-invitations-new.png)
 
 ## Parâmetros do sistema
 
@@ -42,7 +78,7 @@ Parâmetros de Identity agrupados pelo prefixo da chave, com tipo, valor e revis
 
 O parâmetro selecionado mostra o valor atual, o padrão de validação, a última alteração e o formulário de nova revisão, que exige a senha atual. O histórico lista cada revisão com o valor anterior, o novo, o autor e o instante em UTC.
 
-![Parâmetro Identity:Lockout:DurationMinutes selecionado, com o formulário de nova revisão e o histórico com as revisões r2, r1 e a criação r0](parameters-detail.png)
+![Parâmetro Identity:Lockout:DurationMinutes selecionado, com o formulário de nova revisão e o histórico com a revisão r1 (15 → 45) e a criação r0](parameters-detail.png)
 
 ## Valor recusado pela validação
 
@@ -54,7 +90,7 @@ O erro do serviço aparece acima do formulário e o valor digitado continua no c
 
 Se outro administrador salvou antes, a tela avisa, mostra o valor e a revisão atuais e mantém o valor digitado.
 
-![Aviso "O parâmetro foi alterado. Consulte a revisão atual." com o valor atual 45 na revisão 2, o campo Novo valor mantendo 25 e o histórico com a nova revisão](parameters-conflict.png)
+![Aviso "O parâmetro foi alterado. Consulte a revisão atual." com o valor atual 45 na revisão 1, o campo Novo valor mantendo 25 e o histórico com a nova revisão](parameters-conflict.png)
 
 ## Parâmetro sensível
 
