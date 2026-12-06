@@ -8,7 +8,7 @@ Os valores de cor, tipografia, raio e movimento **não são repetidos aqui**: a 
 
 | Tela | Mockup | Issue |
 | --- | --- | --- |
-| Visão geral | [visao-geral.png](visao-geral.png) | [#140](https://github.com/adnerscarpelini/ouroboros-server/issues/140) (composição a decidir) |
+| Visão geral | [visao-geral.png](visao-geral.png) | [#140](https://github.com/adnerscarpelini/ouroboros-server/issues/140) ([composição decidida](../../docs/architecture/backoffice.md#visão-geral)); tela na [#152](https://github.com/adnerscarpelini/ouroboros-server/issues/152) e na [#153](https://github.com/adnerscarpelini/ouroboros-server/issues/153) |
 | Convites de administrador | [convites.png](convites.png) | [#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137) |
 | Integradores | [integradores.png](integradores.png) | [#139](https://github.com/adnerscarpelini/ouroboros-server/issues/139) |
 | Parâmetros do sistema | [parametros.png](parametros.png) | [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) |
