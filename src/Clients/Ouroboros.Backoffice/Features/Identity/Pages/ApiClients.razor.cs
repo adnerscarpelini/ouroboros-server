@@ -71,7 +71,7 @@ public partial class ApiClients : IDisposable
     {
         Loaded = null;
         _listProblem = null;
-        var result = await Session.CallAsync((token, cancellation) => Client.ListAsync(token, null, cancellation));
+        var result = await Session.CallAsync((token, cancellation) => Client.ListAsync(token, null, null, cancellation));
         Loaded = result?.Value;
         _listProblem = result?.Problem;
     }
@@ -84,7 +84,7 @@ public partial class ApiClients : IDisposable
         }
 
         _loadingMore = true;
-        var result = await Session.CallAsync((token, cancellation) => Client.ListAsync(token, after, cancellation));
+        var result = await Session.CallAsync((token, cancellation) => Client.ListAsync(token, null, after, cancellation));
         _loadingMore = false;
         if (result?.Value is { } next)
         {

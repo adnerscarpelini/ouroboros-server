@@ -8,7 +8,7 @@ namespace Ouroboros.Backoffice.Shell;
 // IMenuBadgeSource com a mesma rota, registrado pela Feature dona da tela.
 internal static class BackofficeMenu
 {
-    public static BackofficeMenuItem Home { get; } = new("Início", "", Icons.Material.Rounded.SpaceDashboard);
+    public static BackofficeMenuItem Overview { get; } = new("Visão geral", "", Icons.Material.Rounded.SpaceDashboard);
 
     public static IReadOnlyList<BackofficeMenuGroup> Groups { get; } =
     [

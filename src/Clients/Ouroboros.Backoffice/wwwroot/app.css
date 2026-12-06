@@ -1456,6 +1456,138 @@ body {
     line-height: 1.5;
 }
 
+/* Visão geral (#152): cartões contribuídos por cada Feature e o bloco "Exige sua ação". */
+
+.o-overview {
+    display: grid;
+    gap: 20px;
+}
+
+.o-overview__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.o-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--o-border);
+    border-radius: var(--o-radius);
+    background: var(--o-surface);
+}
+
+.o-stat__label {
+    margin: 0;
+    color: var(--o-text-muted);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.o-stat__value {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.o-stat__context {
+    display: grid;
+    gap: 2px;
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-stat__context p,
+.o-stat__loading {
+    margin: 0;
+}
+
+.o-stat__loading {
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-stat__warning {
+    color: var(--o-warning);
+}
+
+.o-actions {
+    display: grid;
+    gap: 12px;
+    border-color: var(--o-accent-border);
+}
+
+.o-actions__header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.o-actions__header .o-panel__title {
+    margin: 0;
+}
+
+.o-actions__count {
+    color: var(--o-accent-text);
+    font-size: 13px;
+    font-weight: 550;
+}
+
+.o-actions__empty {
+    margin: 0;
+    color: var(--o-text-muted);
+    font-size: 14px;
+}
+
+.o-actions__list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.o-action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--o-border);
+    border-radius: var(--o-radius-sm);
+    background: var(--o-bg-elevated);
+}
+
+.o-action__text,
+.o-action__context {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.o-action__text {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.o-action__context {
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-action__deadline {
+    color: var(--o-warning);
+    font-family: var(--o-font-mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 @media (max-width: 1199px) {
     .o-workspace {
         grid-template-columns: minmax(0, 1fr);
@@ -1477,6 +1609,14 @@ body {
 
     .o-invite-row .o-avatar {
         display: none;
+    }
+
+    .o-action {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .o-action__body {
+        grid-column: 1 / -1;
     }
 }
 

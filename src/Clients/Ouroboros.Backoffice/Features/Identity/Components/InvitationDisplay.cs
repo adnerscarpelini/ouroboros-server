@@ -1,4 +1,5 @@
 using Ouroboros.Backoffice.Features.Identity.Models;
+using Ouroboros.Backoffice.Shared;
 
 namespace Ouroboros.Backoffice.Features.Identity.Components;
 
@@ -57,23 +58,8 @@ internal static class InvitationDisplay
         _ => null,
     };
 
-    // Tempo restante curto e fixo, sem cultura: 5h 42m, 38 min; dias só acima de 24 horas (o prazo de aprovação começa
-    // em 24h 00m), como 2d 4h.
-    public static string Remaining(TimeSpan remaining)
-    {
-        if (remaining <= TimeSpan.Zero)
-        {
-            return "vencido";
-        }
-
-        var minutes = (int)Math.Ceiling(remaining.TotalMinutes);
-        return minutes switch
-        {
-            < 60 => $"{minutes} min",
-            <= 24 * 60 => $"{minutes / 60}h {minutes % 60:00}m",
-            _ => $"{minutes / (24 * 60)}d {minutes / 60 % 24}h",
-        };
-    }
+    // Tempo restante no formato comum do backoffice (DisplayFormat.Remaining).
+    public static string Remaining(TimeSpan remaining) => DisplayFormat.Remaining(remaining);
 
     // Linha do tempo pelos campos da listagem: criação, decisão (de outro administrador, automática ou por prazo) e
     // conclusão pelo convidado. A API não informa o instante da conclusão nem a entrega dos avisos, então não aparecem.

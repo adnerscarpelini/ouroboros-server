@@ -1,0 +1,65 @@
+@implements IDisposable
+@using Ouroboros.Backoffice.Features.Identity.Client
+@using Ouroboros.Backoffice.Infrastructure
+@using Ouroboros.Backoffice.Infrastructure.Session
+@inject BackofficeSession Session
+@inject ApiClientsClient Client
+@inject TimeProvider Time
+@inject PersistentComponentState ApplicationState
+
+@* Cartão "Integradores ativos" da visão geral: ativos (active=true) e desativados nos últimos 7 dias (active=false,
+   pelo deactivatedAt), seguindo o cursor nas duas listagens, que vêm ordenadas pela criação e não têm total. *@
+<OverviewIndicator Value="@(_state?.Summary is { } summary ? DisplayFormat.Count(summary.Active) : null)"
+                   ProblemTitle="@_state?.Problem?.Title" ProblemDetail="@_state?.Problem?.Detail"
+                   TraceId="@_state?.Problem?.TraceId" Unavailable="@(_state?.Problem?.IsUnavailable ?? false)">
+    @if (_state?.Summary is { } loaded)
+    {
+        <p>@DisplayFormat.Quantity(loaded.RecentlyDeactivated, "nenhum desativado nos últimos 7 dias", "desativado nos últimos 7 dias", "desativados nos últimos 7 dias")</p>
+    }
+</OverviewIndicator>
+
+@code {
+    private const string StateKey = "identity-overview-api-clients";
+
+    private CardState? _state;
+    private PersistingComponentStateSubscription _persisting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _persisting = ApplicationState.RegisterOnPersisting(() =>
+        {
+            ApplicationState.PersistAsJson(StateKey, _state);
+            return Task.CompletedTask;
+        });
+
+        if (ApplicationState.TryTakeFromJson<CardState>(StateKey, out var restored) && restored is not null)
+        {
+            _state = restored;
+            return;
+        }
+
+        var active = await Session.CallAsync((token, cancellation) => Client.ListAllAsync(token, true, cancellation));
+        if (active is null)
+        {
+            return;
+        }
+
+        if (active.Value is not { } activeClients)
+        {
+            _state = new CardState(null, active.Problem ?? GatewayProblem.Unavailable());
+            return;
+        }
+
+        var deactivated = await Session.CallAsync((token, cancellation) => Client.ListAllAsync(token, false, cancellation));
+        if (deactivated is not null)
+        {
+            _state = deactivated.Value is { } deactivatedClients
+                ? new CardState(IdentityOverview.SummarizeApiClients(activeClients, deactivatedClients, Time.GetUtcNow()), null)
+                : new CardState(null, deactivated.Problem ?? GatewayProblem.Unavailable());
+        }
+    }
+
+    public void Dispose() => _persisting.Dispose();
+
+    private sealed record CardState(ApiClientsSummary? Summary, GatewayProblem? Problem);
+}
