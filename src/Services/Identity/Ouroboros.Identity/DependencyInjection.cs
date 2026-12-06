@@ -83,6 +83,8 @@ public static class DependencyInjection
         services.AddScoped<IAdminInvitationListReader, AdminInvitationListReader>();
         services.AddScoped<IRegisterApiClient, RegisterApiClient>();
         services.AddScoped<IGetApiClient, GetApiClient>();
+        services.AddScoped<IListApiClients, ListApiClients>();
+        services.AddScoped<IApiClientListReader, ApiClientListReader>();
         services.AddScoped<IDeactivateApiClient, DeactivateApiClient>();
         services.AddScoped<IApiClientStore, ApiClientStore>();
         services.AddScoped<IClientCredentials, ClientCredentials>();

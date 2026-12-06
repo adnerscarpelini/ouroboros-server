@@ -21,7 +21,7 @@ As funcionalidades ficam em `<service-name>/<feature-name>.md`, na pasta do serv
   - [Worker de entrega de e-mail](notifications/worker.md): processo separado, conteúdo protegido, adaptador local e imagem Linux.
 
 - Identity
-  - [Integradores, tokens e desativação](identity/api-clients.md): credencial devolvida uma vez, client credentials, consulta autoritativa sem cache e desativação auditada com avisos transacionais.
+  - [Integradores, tokens e desativação](identity/api-clients.md): credencial devolvida uma vez, client credentials, consulta autoritativa sem cache, desativação auditada com avisos transacionais e listagem paginada.
   - [Convites de administrador](identity/admin-invitations.md): reautenticação, aprovação por outro administrador designado, conclusão interna de uso único, avisos transacionais e listagem paginada.
   - [Outbox e publicação confirmada de e-mail](identity/email-outbox.md): token/intenção no mesmo commit, confirmação recuperável, substituição, expiração, retenção e backups; aceitação/deduplicação persistentes em Notifications.
   - [Parâmetros locais e migração de propriedade](identity/parameters.md): leitura e escrita no IdentityDbContext, listagem e histórico paginados, edição com reautenticação e avisos sensíveis transacionais, preservação do histórico, procedimento com backup/restauração antes do corte e relação com a transferência do banco.

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Ouroboros.Identity.Contracts;
 using Ouroboros.Identity.Contracts.ApiClients;
+using Ouroboros.Identity.Contracts.Pagination;
 
 namespace Ouroboros.Identity.Api.Controllers.Admin;
 
@@ -13,8 +14,30 @@ namespace Ouroboros.Identity.Api.Controllers.Admin;
 [Route("api/v{version:apiVersion}/admin/identity/api-clients")]
 [Authorize(Policy = IdentityPolicies.ApiClientsManage)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class ApiClientsController(IRegisterApiClient register, IGetApiClient query, IDeactivateApiClient deactivate) : ControllerBase
+public sealed class ApiClientsController(IRegisterApiClient register, IGetApiClient query, IDeactivateApiClient deactivate,
+    IListApiClients list) : ControllerBase
 {
+    [HttpGet]
+    public async Task<IActionResult> List([FromQuery] string? active = null, [FromQuery] int limit = 50, [FromQuery] string? after = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Guid.TryParse(User.FindFirst(IdentityClaims.Subject)?.Value, out var actor)) { return Unauthorized(); }
+        if (Request.Query.ContainsKey("after") && after is null) { return Problem(statusCode: 400, title: "Cursor inválido."); }
+        bool? filter = null;
+        if (Request.Query.ContainsKey("active"))
+        {
+            // active= vazio não é "sem filtro": o cliente pediu um filtro que não existe.
+            if (!bool.TryParse(active, out var parsed)) { return Problem(statusCode: 400, title: "Filtro de integradores inválido."); }
+            filter = parsed;
+        }
+        try
+        {
+            var page = await list.ExecuteAsync(new(actor, filter, new(limit, after)), cancellationToken);
+            return page is null ? Failure(ApiClientOutcome.Forbidden) : Ok(page);
+        }
+        catch (InvalidPageException) { return Problem(statusCode: 400, title: "Limite ou cursor inválido para esta consulta."); }
+    }
+
     [HttpPost]
     [EnableRateLimiting(IdentityRateLimitPolicies.AdminActions)]
     public async Task<IActionResult> Post(RegisterApiClientBody body, CancellationToken cancellationToken)

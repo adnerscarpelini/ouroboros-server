@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Ouroboros.Identity.Contracts;
+using Ouroboros.Identity.Contracts.Pagination;
 using Ouroboros.Identity.Contracts.Parameters;
 using Ouroboros.Identity.Contracts.Sessions;
 using Ouroboros.Identity.Contracts.Users;

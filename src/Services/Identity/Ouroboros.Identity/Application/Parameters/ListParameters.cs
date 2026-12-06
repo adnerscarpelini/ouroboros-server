@@ -1,3 +1,5 @@
+using Ouroboros.Identity.Application.Pagination;
+using Ouroboros.Identity.Contracts.Pagination;
 using Ouroboros.Identity.Contracts.Parameters;
 
 namespace Ouroboros.Identity.Application.Parameters;
@@ -13,10 +15,10 @@ internal sealed class ListParameters(IParameterListReader reader) : IListParamet
 
     public async Task<CursorPage<ParameterView>> ExecuteAsync(PageRequest request, CancellationToken cancellationToken)
     {
-        var after = ParameterCursor.Decode(request, Scope);
+        var after = PageCursor.Decode(request, Scope);
         var rows = await reader.ReadAsync(after, request.Limit + 1, cancellationToken);
         var more = rows.Count > request.Limit;
         var data = rows.Take(request.Limit).ToArray();
-        return new(data, more, more ? ParameterCursor.Encode(Scope, data[^1].Id) : null);
+        return new(data, more, more ? PageCursor.Encode(Scope, data[^1].Id) : null);
     }
 }

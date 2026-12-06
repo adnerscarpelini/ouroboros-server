@@ -1,3 +1,5 @@
+using Ouroboros.Identity.Contracts.Pagination;
+
 namespace Ouroboros.Identity.Contracts.Parameters;
 
 public sealed record ParameterHistoryRequest(string Key, PageRequest Page);

@@ -1,4 +1,4 @@
-using Ouroboros.Identity.Contracts.Parameters;
+using Ouroboros.Identity.Contracts.Pagination;
 
 namespace Ouroboros.Identity.Contracts.Administrators;
 

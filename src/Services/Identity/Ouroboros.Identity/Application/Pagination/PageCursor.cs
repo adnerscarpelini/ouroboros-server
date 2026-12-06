@@ -1,10 +1,10 @@
 using System.Text.Json;
-using Ouroboros.Identity.Contracts.Parameters;
+using Ouroboros.Identity.Contracts.Pagination;
 
-namespace Ouroboros.Identity.Application.Parameters;
+namespace Ouroboros.Identity.Application.Pagination;
 
 // Cursor não é autorização. O escopo vincula a posição à consulta e à sua ordenação.
-internal static class ParameterCursor
+internal static class PageCursor
 {
     public static string Encode(string scope, Guid position, DateTimeOffset? changedAt = null) => Convert.ToBase64String(
         JsonSerializer.SerializeToUtf8Bytes(new Cursor(1, scope, position, changedAt))).TrimEnd('=').Replace('+', '-').Replace('/', '_');

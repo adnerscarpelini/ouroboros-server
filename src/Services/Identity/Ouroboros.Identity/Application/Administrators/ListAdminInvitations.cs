@@ -1,6 +1,6 @@
-using Ouroboros.Identity.Application.Parameters;
+using Ouroboros.Identity.Application.Pagination;
 using Ouroboros.Identity.Contracts.Administrators;
-using Ouroboros.Identity.Contracts.Parameters;
+using Ouroboros.Identity.Contracts.Pagination;
 using Ouroboros.Identity.Domain.Administrators;
 
 namespace Ouroboros.Identity.Application.Administrators;
@@ -11,7 +11,7 @@ internal sealed record AdminInvitationRow(Guid Id, string Email, InvitationState
 
 internal interface IAdminInvitationListReader
 {
-    Task<IReadOnlyList<AdminInvitationRow>> ReadAsync(InvitationState? status, DateTimeOffset now, ParameterCursor.Cursor? after, int count,
+    Task<IReadOnlyList<AdminInvitationRow>> ReadAsync(InvitationState? status, DateTimeOffset now, PageCursor.Cursor? after, int count,
         CancellationToken cancellationToken);
 }
 
@@ -28,7 +28,7 @@ internal sealed class ListAdminInvitations(IAdminDirectory directory, Invitation
 
         // O filtro integra o escopo: um cursor só continua a mesma consulta.
         var scope = ScopePrefix + (request.Status?.ToString() ?? "all");
-        var after = ParameterCursor.DecodePosition(request.Page, scope);
+        var after = PageCursor.DecodePosition(request.Page, scope);
         if (after is not null && after.ChangedAt is null) { throw new InvalidPageException(); }
 
         // Mesma regra da decisão: aprovador designado, ativo, no domínio permitido e diferente do solicitante. A lista e o
@@ -41,6 +41,6 @@ internal sealed class ListAdminInvitations(IAdminDirectory directory, Invitation
             new(row.RequestedBy, row.RequestedByEmail), row.CreatedAt, row.ApprovalExpiresAt, row.LinkExpiresAt,
             row.DecidedBy is { } decider ? new(decider, row.DecidedByEmail) : null, row.DecidedAt,
             designated && row.Status == InvitationState.PendingApproval && row.RequestedBy != actor.Id)).ToArray();
-        return new(data, more, more ? ParameterCursor.Encode(scope, data[^1].Id, data[^1].CreatedAt) : null);
+        return new(data, more, more ? PageCursor.Encode(scope, data[^1].Id, data[^1].CreatedAt) : null);
     }
 }

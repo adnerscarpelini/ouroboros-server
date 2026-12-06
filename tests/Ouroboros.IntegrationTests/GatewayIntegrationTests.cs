@@ -150,6 +150,14 @@ public sealed class GatewayIntegrationTests(PostgresFixture postgres) : Integrat
             invitationsWrongRole.Headers.Authorization = new AuthenticationHeaderValue("Bearer", wrongRoleAdminAudienceToken);
             using var invitationsRefused = await client.SendAsync(invitationsWrongRole, Cancellation);
             Assert.Equal(HttpStatusCode.Forbidden, invitationsRefused.StatusCode);
+            using var apiClients = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/identity/api-clients?active=true&limit=1");
+            apiClients.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminAccessToken);
+            using var apiClientsResponse = await client.SendAsync(apiClients, Cancellation);
+            Assert.Equal(HttpStatusCode.OK, apiClientsResponse.StatusCode);
+            using var apiClientsWrongRole = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/identity/api-clients");
+            apiClientsWrongRole.Headers.Authorization = new AuthenticationHeaderValue("Bearer", wrongRoleAdminAudienceToken);
+            using var apiClientsRefused = await client.SendAsync(apiClientsWrongRole, Cancellation);
+            Assert.Equal(HttpStatusCode.Forbidden, apiClientsRefused.StatusCode);
             using var wrongRole = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/settings/parameters");
             wrongRole.Headers.Authorization = new AuthenticationHeaderValue("Bearer", wrongRoleAdminAudienceToken);
             using var refused = await client.SendAsync(wrongRole, Cancellation);
@@ -159,6 +167,8 @@ public sealed class GatewayIntegrationTests(PostgresFixture postgres) : Integrat
         Assert.Equal(HttpStatusCode.NotFound, parametersOnExternal.StatusCode);
         using var invitationsOnExternal = await externalGatewayClient.GetAsync("/api/v1/admin/identity/admin-invitations", Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, invitationsOnExternal.StatusCode);
+        using var apiClientsOnExternal = await externalGatewayClient.GetAsync("/api/v1/admin/identity/api-clients", Cancellation);
+        Assert.Equal(HttpStatusCode.NotFound, apiClientsOnExternal.StatusCode);
 
         using var updateParameter = new HttpRequestMessage(HttpMethod.Put, "/api/v1/admin/settings/parameters/Identity:Lockout:MaxFailedAttempts")
         {
