@@ -13,7 +13,7 @@ Os valores de cor, tipografia, raio e movimento **não são repetidos aqui**: a 
 | Integradores | [integradores.png](integradores.png) | [#139](https://github.com/adnerscarpelini/ouroboros-server/issues/139) |
 | Parâmetros do sistema | [parametros.png](parametros.png) | [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) |
 
-O login e o layout autenticado foram implementados na [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134) e a tela de parâmetros na [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135); os prints reais estão na [galeria de telas](../../docs/screenshots/README.md).
+O login e o layout autenticado foram implementados na [#134](https://github.com/adnerscarpelini/ouroboros-server/issues/134), a tela de parâmetros na [#135](https://github.com/adnerscarpelini/ouroboros-server/issues/135) e a de convites na [#137](https://github.com/adnerscarpelini/ouroboros-server/issues/137), que separa recusados e expirados em abas próprias e não mostra contagem por aba nem aprovadores, porque a listagem filtra um estado por vez e não informa os aprovadores; os prints reais estão na [galeria de telas](../../docs/screenshots/README.md).
 
 ![Visão geral](visao-geral.png)
 

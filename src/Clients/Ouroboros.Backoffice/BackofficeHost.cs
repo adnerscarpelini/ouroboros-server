@@ -3,6 +3,7 @@ using Ouroboros.Backoffice.Components;
 using Ouroboros.Backoffice.Features.Identity;
 using Ouroboros.Backoffice.Infrastructure;
 using Ouroboros.Backoffice.Infrastructure.Session;
+using Ouroboros.Backoffice.Shell;
 using Ouroboros.Observability;
 
 namespace Ouroboros.Backoffice;
@@ -22,6 +23,7 @@ internal static class BackofficeHost
 
         builder.Services.AddBackofficeInfrastructure(builder.Configuration);
         builder.Services.AddBackofficeSession(builder.Environment);
+        builder.Services.AddScoped<MenuBadges>();
         builder.Services.AddIdentityFeature();
         builder.Services.AddMudServices();
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();

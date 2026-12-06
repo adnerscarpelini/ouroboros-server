@@ -3,9 +3,9 @@ using MudBlazor;
 namespace Ouroboros.Backoffice.Shell;
 
 // Itens do menu lateral, com as rotas em texto (Shell não usa tipos de Features). Um grupo por serviço do backend, na
-// ordem de Features/<Serviço>. Só entram telas entregues; um grupo sem itens não aparece. As próximas telas de Identity
-// (convites e integradores) acrescentam seus itens aqui quando chegarem; Notifications só terá grupo quando expuser API
-// de negócio.
+// ordem de Features/<Serviço>. Só entram telas entregues; um grupo sem itens não aparece. Integradores entra quando sua
+// tela chegar; Notifications só terá grupo quando expuser API de negócio. O contador de um item vem de um
+// IMenuBadgeSource com a mesma rota, registrado pela Feature dona da tela.
 internal static class BackofficeMenu
 {
     public static BackofficeMenuItem Home { get; } = new("Início", "", Icons.Material.Rounded.SpaceDashboard);
@@ -14,6 +14,7 @@ internal static class BackofficeMenu
     [
         new("Identity",
         [
+            new("Convites", "identity/admin-invitations", Icons.Material.Rounded.PersonAddAlt),
             new("Parâmetros", "identity/parameters", Icons.Material.Rounded.Tune),
         ]),
     ];

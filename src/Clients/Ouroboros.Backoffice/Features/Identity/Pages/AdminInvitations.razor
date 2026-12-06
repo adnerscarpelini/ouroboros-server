@@ -1,0 +1,295 @@
+@page "/identity/admin-invitations"
+@using Ouroboros.Backoffice.Features.Identity.Components
+@using Ouroboros.Backoffice.Features.Identity.Models
+
+<PageTitle>Convites · Ouroboros Backoffice</PageTitle>
+
+<header class="o-page-header o-page-header--action">
+    <div>
+        <p class="o-page-header__trail">Identity <span aria-hidden="true">/</span> Convites</p>
+        <h1 class="o-page-header__title">Convites de administrador</h1>
+        <p class="o-page-header__lead">
+            Com dois ou mais administradores ativos, todo convite precisa da aprovação de outro administrador designado
+            em até 24 horas. Convidar e decidir exigem sua senha atual.
+        </p>
+    </div>
+    <button type="button" class="o-btn o-btn--primary o-btn--sm" @onclick="OpenNew" disabled="@(_new is not null)">
+        <MudIcon Icon="@Icons.Material.Rounded.Add" Size="Size.Small" aria-hidden="true" />
+        Novo convite
+    </button>
+</header>
+
+<nav class="o-tabs" aria-label="Estados dos convites">
+    @foreach (var tab in InvitationDisplay.Tabs)
+    {
+        var active = tab.Status == Tab;
+        <a class="o-tabs__item @(active ? "is-active" : null)" href="@HrefFor(tab.Status)" aria-current="@(active ? "page" : null)">@tab.Label</a>
+    }
+</nav>
+
+<div class="o-workspace">
+    <section class="o-workspace__main" aria-label="Lista de convites">
+        @if (_listProblem is { } listProblem)
+        {
+            <ProblemAlert Title="@listProblem.Title" Detail="@listProblem.Detail" TraceId="@listProblem.TraceId" Unavailable="@listProblem.IsUnavailable" />
+        }
+
+        @if (Loaded is null)
+        {
+            @if (_listProblem is null)
+            {
+                <p class="o-panel o-muted" role="status">Carregando convites…</p>
+            }
+        }
+        else if (Loaded.Items.Count == 0)
+        {
+            <p class="o-panel o-muted">Nenhum convite neste estado.</p>
+        }
+        else
+        {
+            var now = Now;
+            <div class="o-panel o-panel--flush">
+                <ul class="o-invite-list">
+                    @foreach (var invitation in Loaded.Items)
+                    {
+                        var selected = invitation.Id == _decision?.Invitation.Id;
+                        var badge = InvitationDisplay.Badge(invitation, now);
+                        var deadline = InvitationDisplay.DeadlineOf(invitation, now);
+                        <li>
+                            <a class="o-invite-row @(selected ? "is-selected" : null)" href="@HrefFor(Tab, invitation.Id)" aria-current="@(selected ? "true" : null)">
+                                <span class="o-avatar" aria-hidden="true">@PersonInitials.Of(invitation.Email)</span>
+                                <span class="o-invite-row__main">
+                                    <span class="o-invite-row__email">@invitation.Email</span>
+                                    <span class="o-invite-row__meta">
+                                        Solicitado por @InvitationDisplay.Person(invitation.RequestedBy) ·
+                                        <time datetime="@ParameterDisplay.InstantIso(invitation.CreatedAt)">@ParameterDisplay.Instant(invitation.CreatedAt)</time>
+                                    </span>
+                                </span>
+                                <span class="o-invite-row__state">
+                                    @Badge(badge)
+                                    @if (invitation.Status == AdminInvitationStatus.PendingApproval && deadline is not null)
+                                    {
+                                        <span class="o-invite-row__deadline o-mono">expira em @InvitationDisplay.Remaining(deadline.Remaining)</span>
+                                    }
+                                </span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+
+                @if (Loaded.HasMore)
+                {
+                    <div class="o-panel__footer">
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="LoadMoreAsync" disabled="@_loadingMore">
+                            @(_loadingMore ? "Carregando…" : "Carregar mais")
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="o-workspace__side">
+        @if (_new is { } form)
+        {
+            <section class="o-panel o-detail" aria-labelledby="novo-convite-titulo" @key="form">
+                <h2 id="novo-convite-titulo" class="o-panel__title">Novo convite</h2>
+                <p class="o-detail__note">
+                    O convidado precisa ter e-mail no domínio permitido e ainda não ter conta. Com outro administrador
+                    ativo, o convite aguarda a aprovação de um aprovador designado; o link só sai depois dela.
+                </p>
+
+                @if (form.Problem is { } problem)
+                {
+                    <ProblemAlert Title="@problem.Title" Detail="@problem.Detail" TraceId="@problem.TraceId" Unavailable="@problem.IsUnavailable" />
+                }
+
+                <EditForm Model="form.Input" OnValidSubmit="InviteAsync" class="o-form" novalidate>
+                    <DataAnnotationsValidator />
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="convite-email">E-mail do convidado</label>
+                        <InputText id="convite-email" class="o-field__input" type="email" autocomplete="off" spellcheck="false"
+                                   @bind-Value="form.Input.Email" />
+                        <ValidationMessage For="() => form.Input.Email" class="o-field__error" />
+                    </div>
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="convite-senha">Sua senha atual</label>
+                        <InputText id="convite-senha" class="o-field__input" type="password" autocomplete="current-password"
+                                   @bind-Value="form.Input.CurrentPassword" />
+                        <ValidationMessage For="() => form.Input.CurrentPassword" class="o-field__error" />
+                    </div>
+
+                    <div class="o-detail__buttons">
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="CloseNew" disabled="@form.IsSending">Cancelar</button>
+                        <button type="submit" class="o-btn o-btn--primary o-btn--sm" disabled="@form.IsSending">
+                            @(form.IsSending ? "Enviando…" : "Convidar")
+                        </button>
+                    </div>
+                </EditForm>
+            </section>
+        }
+        else if (_decision is { } decision)
+        {
+            var invitation = decision.Invitation;
+            var now = Now;
+            var deadline = InvitationDisplay.DeadlineOf(invitation, now);
+            <section class="o-panel o-detail" aria-labelledby="convite-email-selecionado" @key="decision">
+                <div>
+                    <p class="o-detail__eyebrow">Convite selecionado</p>
+                    <h2 id="convite-email-selecionado" class="o-detail__title">@invitation.Email</h2>
+                    <p class="o-detail__id o-mono" title="Identificador do convite">@invitation.Id</p>
+                </div>
+
+                @if (_notice is { } notice && notice.Id == invitation.Id)
+                {
+                    <div class="o-alert o-alert--success" role="status">
+                        <MudIcon Icon="@Icons.Material.Rounded.CheckCircleOutline" Size="Size.Small" aria-hidden="true" />
+                        <div>
+                            <p class="o-alert__title">@notice.Text</p>
+                        </div>
+                    </div>
+                }
+
+                @if (decision.Problem is { } problem)
+                {
+                    <ProblemAlert Title="@problem.Title" Detail="@problem.Detail" TraceId="@problem.TraceId" Unavailable="@problem.IsUnavailable" />
+                }
+
+                <dl class="o-facts-list">
+                    <div>
+                        <dt>Estado</dt>
+                        <dd>@Badge(InvitationDisplay.Badge(invitation, now))</dd>
+                    </div>
+                    <div>
+                        <dt>Solicitante</dt>
+                        <dd>@PersonText(invitation.RequestedBy)</dd>
+                    </div>
+                    <div>
+                        <dt>Domínio</dt>
+                        <dd class="o-text-success">@InvitationDisplay.Domain(invitation.Email)</dd>
+                    </div>
+                    @if (invitation.DecidedBy is { } decidedBy)
+                    {
+                        <div>
+                            <dt>Decidido por</dt>
+                            <dd>@PersonText(decidedBy)</dd>
+                        </div>
+                    }
+                    @switch (invitation.Status)
+                    {
+                        case AdminInvitationStatus.PendingApproval when deadline is not null:
+                            <div>
+                                <dt>Prazo</dt>
+                                <dd class="o-text-warning">expira em @InvitationDisplay.Remaining(deadline.Remaining)</dd>
+                            </div>
+                            break;
+                        case AdminInvitationStatus.Approved when deadline is not null:
+                            <div>
+                                <dt>Link</dt>
+                                <dd class="@(deadline.IsOver ? "o-text-warning" : null)">
+                                    @(deadline.IsOver ? "vencido em" : "válido até")
+                                    <time datetime="@ParameterDisplay.InstantIso(deadline.End)">@ParameterDisplay.Instant(deadline.End)</time>
+                                </dd>
+                            </div>
+                            break;
+                        case AdminInvitationStatus.Expired:
+                            <div>
+                                <dt>Prazo</dt>
+                                <dd>vencido em <time datetime="@ParameterDisplay.InstantIso(invitation.ApprovalExpiresAt)">@ParameterDisplay.Instant(invitation.ApprovalExpiresAt)</time></dd>
+                            </div>
+                            break;
+                    }
+                </dl>
+
+                @if (deadline is not null)
+                {
+                    var label = invitation.Status == AdminInvitationStatus.PendingApproval ? "Prazo de aprovação consumido" : "Validade do link consumida";
+                    <div class="o-deadline @(deadline.IsOver ? "is-over" : null)" role="progressbar" aria-label="@label"
+                         aria-valuemin="0" aria-valuemax="100" aria-valuenow="@deadline.ElapsedPercent" aria-valuetext="@deadline.ElapsedPercent% do prazo">
+                        <span class="o-deadline__bar" style="width: @(deadline.ElapsedPercent)%"></span>
+                    </div>
+                }
+
+                @if (invitation.CanDecide && _decisionContext is not null)
+                {
+                    <EditForm EditContext="_decisionContext" class="o-form o-detail__section" novalidate>
+                        <DataAnnotationsValidator />
+                        <p class="o-detail__note">Abrir o link do aviso não decide nada. Confirme sua senha para registrar a decisão.</p>
+
+                        <div class="o-field">
+                            <label class="o-field__label" for="decisao-senha">Sua senha atual</label>
+                            <InputText id="decisao-senha" class="o-field__input" type="password" autocomplete="current-password"
+                                       @bind-Value="decision.Input.CurrentPassword" />
+                            <ValidationMessage For="() => decision.Input.CurrentPassword" class="o-field__error" />
+                        </div>
+
+                        <div class="o-detail__buttons o-detail__buttons--split">
+                            <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="() => DecideAsync(false)" disabled="@decision.IsSending">Recusar</button>
+                            <button type="button" class="o-btn o-btn--primary o-btn--sm" @onclick="() => DecideAsync(true)" disabled="@decision.IsSending">
+                                @(decision.IsSending ? "Enviando…" : "Aprovar convite")
+                            </button>
+                        </div>
+                    </EditForm>
+                }
+                else if (invitation.Status == AdminInvitationStatus.PendingApproval)
+                {
+                    <p class="o-detail__note o-detail__section">
+                        Só um aprovador designado, diferente de quem pediu o convite, pode decidir. Você acompanha a decisão aqui.
+                    </p>
+                }
+
+                <div class="o-detail__section">
+                    <h3 class="o-detail__heading">Linha do tempo</h3>
+                    <ol class="o-timeline">
+                        @foreach (var step in InvitationDisplay.Timeline(invitation, now))
+                        {
+                            <li class="o-timeline__step o-timeline__step--@step.State.ToString().ToLowerInvariant()">
+                                <span class="o-timeline__dot" aria-hidden="true"></span>
+                                <span class="o-timeline__text">
+                                    <span>@step.Text<span class="o-sr-only">, @StepLabel(step.State)</span></span>
+                                    @if (step.At is { } at)
+                                    {
+                                        <time class="o-timeline__note" datetime="@ParameterDisplay.InstantIso(at)">@ParameterDisplay.Instant(at)</time>
+                                    }
+                                    @if (step.Note is not null)
+                                    {
+                                        <span class="o-timeline__note">@step.Note</span>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ol>
+                </div>
+            </section>
+        }
+        else if (_selectionProblem is { } selectionProblem)
+        {
+            <ProblemAlert Title="@selectionProblem.Title" Detail="@selectionProblem.Detail" TraceId="@selectionProblem.TraceId" Unavailable="@selectionProblem.IsUnavailable" />
+        }
+        else
+        {
+            <p class="o-panel o-muted">Selecione um convite para ver o prazo, a linha do tempo e decidir, quando couber a você.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private static RenderFragment Badge(InvitationBadge badge) =>
+        @<span class="o-chip o-chip--@badge.Tone.ToString().ToLowerInvariant()">@badge.Text</span>;
+
+    // E-mail com ponto de quebra antes do @: numa coluna estreita, a linha quebra ali, não no meio do endereço.
+    private static RenderFragment PersonText(InvitationPerson person) =>
+        person.Email is { } email && email.IndexOf('@') is > 0 and var at
+            ? @<span class="o-email">@email[..at]<wbr />@email[at..]</span>
+            : @<span>@InvitationDisplay.Person(person)</span>;
+
+    private static string StepLabel(StepState state) => state switch
+    {
+        StepState.Done => "concluído",
+        StepState.Current => "em andamento",
+        StepState.Future => "ainda não iniciado",
+        _ => "encerrado sem sucesso",
+    };
+}
