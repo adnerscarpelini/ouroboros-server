@@ -269,6 +269,13 @@ body {
     border-radius: var(--o-radius-sm);
 }
 
+/* Desabilitado (#139): esmaecido e sem efeito de hover, para não parecer clicável. */
+.o-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .o-btn__arrow {
     transition: transform var(--o-dur) var(--o-ease);
 }
@@ -1253,6 +1260,200 @@ body {
     color: var(--o-text-muted);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
+}
+
+/* Integradores (#139): tabela com filtro, ação destrutiva e o secret exibido uma única vez. */
+
+.o-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--o-border);
+}
+
+.o-search {
+    display: flex;
+    flex: 1 1 260px;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--o-border-strong);
+    border-radius: var(--o-radius-sm);
+    background: var(--o-bg);
+    color: var(--o-text-muted);
+}
+
+.o-search:focus-within {
+    outline: 2px solid var(--o-focus);
+    outline-offset: 1px;
+    border-color: transparent;
+}
+
+.o-search__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--o-text);
+    font: 400 14px var(--o-font);
+}
+
+.o-toolbar__summary {
+    margin: 0;
+    color: var(--o-text-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.o-table-wrap {
+    overflow-x: auto;
+}
+
+.o-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.o-table th {
+    padding: 12px 14px;
+    color: var(--o-text-muted);
+    font-size: 13px;
+    font-weight: 550;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--o-border);
+}
+
+.o-table td {
+    padding: 12px 14px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--o-border);
+}
+
+.o-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.o-table tbody tr {
+    transition: background var(--o-dur-fast) var(--o-ease);
+}
+
+.o-table tbody tr:hover {
+    background: var(--o-surface-hover);
+}
+
+.o-table tbody tr.is-selected {
+    background: var(--o-accent-soft);
+}
+
+/* break-word, e não anywhere: o texto quebra entre palavras sem reduzir a largura mínima da coluna, que a tabela
+   automática encolheria até uma letra por linha. */
+.o-table__name {
+    display: block;
+    min-width: 160px;
+    font-weight: 600;
+    overflow-wrap: break-word;
+}
+
+.o-table__sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    overflow-wrap: break-word;
+}
+
+.o-table__id {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* Instante em duas linhas (dia; hora UTC) quando a coluna aperta: a quebra fica no espaço, não no meio da data. */
+.o-table__date {
+    min-width: 90px;
+    font-variant-numeric: tabular-nums;
+}
+
+.o-table__action {
+    text-align: right;
+}
+
+.o-table-empty {
+    margin: 0;
+    padding: 18px 20px;
+}
+
+/* Selo com ponto de estado à esquerda, como no mockup. */
+.o-chip--dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Ação destrutiva: contorno vermelho, preenchido no hover, sempre com texto. */
+.o-btn--danger {
+    border: 1px solid var(--o-danger);
+    background: transparent;
+    color: var(--o-danger);
+}
+
+.o-btn--danger:hover {
+    background: var(--o-danger-soft);
+}
+
+.o-field__input--area {
+    height: auto;
+    padding: 10px 12px;
+    resize: vertical;
+}
+
+.o-secret {
+    display: grid;
+    gap: 6px;
+}
+
+.o-secret__label {
+    margin: 0;
+    color: var(--o-text-muted);
+    font-size: 13px;
+}
+
+.o-secret__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Valor em texto, não em campo de formulário: o navegador não o oferece para autocompletar nem salvar. Um clique
+   seleciona o valor inteiro, para copiar manualmente se a área de transferência falhar. */
+.o-secret__value {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--o-border-strong);
+    border-radius: var(--o-radius-sm);
+    background: var(--o-bg);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.o-steps {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 20px;
+    color: var(--o-text-muted);
+    font-size: 14px;
+    line-height: 1.5;
 }
 
 @media (max-width: 1199px) {

@@ -1,0 +1,324 @@
+@page "/identity/api-clients"
+@using Ouroboros.Backoffice.Features.Identity.Components
+@using Ouroboros.Backoffice.Features.Identity.Models
+
+<PageTitle>Integradores · Ouroboros Backoffice</PageTitle>
+
+@* Com o secret na tela, sair da página ou recarregar pede confirmação: depois disso ele não volta. *@
+<NavigationLock ConfirmExternalNavigation="@(_issued is not null)" OnBeforeInternalNavigation="ConfirmLeaveAsync" />
+
+<header class="o-page-header o-page-header--action">
+    <div>
+        <p class="o-page-header__trail">Identity <span aria-hidden="true">/</span> Integradores</p>
+        <h1 class="o-page-header__title">Integradores</h1>
+        <p class="o-page-header__lead">
+            Sistemas parceiros que emitem tokens por client credentials. A desativação vale na próxima validação, sem cache.
+        </p>
+    </div>
+    <button type="button" class="o-btn o-btn--primary o-btn--sm" @onclick="OpenNew" disabled="@(_new is not null || _issued is not null)">
+        <MudIcon Icon="@Icons.Material.Rounded.Add" Size="Size.Small" aria-hidden="true" />
+        Novo integrador
+    </button>
+</header>
+
+<div class="o-workspace">
+    <section class="o-workspace__main" aria-label="Lista de integradores">
+        @if (_notice is { } notice)
+        {
+            <div class="o-alert o-alert--success" role="status">
+                <MudIcon Icon="@Icons.Material.Rounded.CheckCircleOutline" Size="Size.Small" aria-hidden="true" />
+                <div>
+                    <p class="o-alert__title">@notice</p>
+                </div>
+            </div>
+        }
+
+        @if (_listProblem is { } listProblem)
+        {
+            <ProblemAlert Title="@listProblem.Title" Detail="@listProblem.Detail" TraceId="@listProblem.TraceId" Unavailable="@listProblem.IsUnavailable" />
+        }
+
+        @if (Loaded is null)
+        {
+            @if (_listProblem is null)
+            {
+                <p class="o-panel o-muted" role="status">Carregando integradores…</p>
+            }
+        }
+        else
+        {
+            var visible = ApiClientDisplay.Filter(Loaded.Items, _filter);
+            <div class="o-panel o-panel--flush">
+                <div class="o-toolbar">
+                    <label class="o-search">
+                        <span class="o-sr-only">Filtrar por nome ou client_id</span>
+                        <MudIcon Icon="@Icons.Material.Rounded.Search" Size="Size.Small" aria-hidden="true" />
+                        <input type="search" class="o-search__input" placeholder="Filtrar por nome ou client_id" autocomplete="off" spellcheck="false"
+                               @bind="_filter" @bind:event="oninput" />
+                    </label>
+                    <p class="o-toolbar__summary" aria-live="polite">
+                        @ApiClientDisplay.Summary(Loaded.Items)@(Loaded.HasMore ? " carregados" : null)
+                    </p>
+                </div>
+
+                @if (Loaded.Items.Count == 0)
+                {
+                    <p class="o-table-empty o-muted">Nenhum integrador cadastrado.</p>
+                }
+                else if (visible.Count == 0)
+                {
+                    <p class="o-table-empty o-muted">Nenhum integrador carregado corresponde ao filtro.</p>
+                }
+                else
+                {
+                    <div class="o-table-wrap">
+                        <table class="o-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Integrador</th>
+                                    <th scope="col">client_id</th>
+                                    <th scope="col">Estado</th>
+                                    <th scope="col">Criado</th>
+                                    <th scope="col"><span class="o-sr-only">Ações</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var client in visible)
+                                {
+                                    var badge = ApiClientDisplay.Badge(client);
+                                    var selected = client.ClientId == _deactivation?.Client.ClientId;
+                                    <tr class="@(selected ? "is-selected" : null)" @key="client.ClientId">
+                                        <td>
+                                            <span class="o-table__name">@client.Name</span>
+                                            @if (string.IsNullOrWhiteSpace(client.Description))
+                                            {
+                                                <span class="o-table__sub o-muted">Sem descrição</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="o-table__sub">@client.Description</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <code class="o-mono o-table__id" title="@client.ClientId">
+                                                <span aria-hidden="true">@ParameterDisplay.ShortId(client.ClientId)</span><span class="o-sr-only">@client.ClientId</span>
+                                            </code>
+                                        </td>
+                                        <td>
+                                            <span class="o-chip o-chip--@badge.Tone.ToString().ToLowerInvariant() o-chip--dot">@badge.Text</span>
+                                            @if (client.DeactivatedAt is { } deactivatedAt)
+                                            {
+                                                <span class="o-table__sub o-muted">
+                                                    em <time datetime="@ParameterDisplay.InstantIso(deactivatedAt)">@ParameterDisplay.Instant(deactivatedAt)</time>
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="o-table__date">
+                                            <time datetime="@ParameterDisplay.InstantIso(client.CreatedAt)">@ParameterDisplay.Instant(client.CreatedAt)</time>
+                                        </td>
+                                        <td class="o-table__action">
+                                            @if (client.IsActive)
+                                            {
+                                                <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="() => OpenDeactivation(client)"
+                                                        disabled="@(_issued is not null)" aria-label="Desativar @client.Name">
+                                                    Desativar
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (Loaded.HasMore)
+                {
+                    <div class="o-panel__footer">
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="LoadMoreAsync" disabled="@_loadingMore">
+                            @(_loadingMore ? "Carregando…" : "Carregar mais")
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="o-workspace__side">
+        @if (_issued is { Credentials: { } credentials } issued)
+        {
+            <section class="o-panel o-detail" aria-labelledby="integrador-emitido-titulo" @key="issued">
+                <div>
+                    <p class="o-detail__eyebrow">Integrador cadastrado</p>
+                    <h2 id="integrador-emitido-titulo" class="o-detail__title">@issued.Name</h2>
+                </div>
+
+                <div class="o-alert o-alert--warning" role="alert">
+                    <MudIcon Icon="@Icons.Material.Rounded.WarningAmber" Size="Size.Small" aria-hidden="true" />
+                    <div>
+                        <p class="o-alert__title">Guarde o secret agora</p>
+                        <p class="o-alert__text">
+                            Ele aparece só desta vez: o Ouroboros guarda apenas um hash e não consegue mostrá-lo de novo. Ao fechar
+                            este painel, o secret sai da tela.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="o-secret">
+                    <p class="o-secret__label" id="emitido-client-id">client_id</p>
+                    <div class="o-secret__row">
+                        <code class="o-secret__value o-mono" @ref="_clientIdElement" aria-labelledby="emitido-client-id" translate="no">@credentials.ClientId</code>
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="() => CopyAsync(ClientIdLabel, _clientIdElement)">
+                            <MudIcon Icon="@Icons.Material.Rounded.ContentCopy" Size="Size.Small" aria-hidden="true" />
+                            Copiar<span class="o-sr-only"> client_id</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="o-secret">
+                    <p class="o-secret__label" id="emitido-secret">client_secret</p>
+                    <div class="o-secret__row">
+                        <code class="o-secret__value o-mono" @ref="_secretElement" aria-labelledby="emitido-secret" translate="no">@credentials.Secret</code>
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="() => CopyAsync(SecretLabel, _secretElement)">
+                            <MudIcon Icon="@Icons.Material.Rounded.ContentCopy" Size="Size.Small" aria-hidden="true" />
+                            Copiar<span class="o-sr-only"> secret</span>
+                        </button>
+                    </div>
+                </div>
+
+                <p class="o-detail__note" role="status">
+                    @if (issued.Copied is { } copied)
+                    {
+                        @(copied.Succeeded
+                            ? $"O {copied.What} foi copiado para a área de transferência."
+                            : $"Não foi possível copiar o {copied.What}. Selecione o valor e copie manualmente.")
+                    }
+                </p>
+
+                <div class="o-detail__buttons">
+                    <button type="button" class="o-btn o-btn--primary o-btn--sm" @onclick="CloseIssued">Já guardei, fechar</button>
+                </div>
+            </section>
+        }
+        else if (_new is { } form)
+        {
+            <section class="o-panel o-detail" aria-labelledby="novo-integrador-titulo" @key="form">
+                <h2 id="novo-integrador-titulo" class="o-panel__title">Novo integrador</h2>
+                <p class="o-detail__note">
+                    O serviço gera o client_id e o secret. O secret aparece uma única vez, logo depois do cadastro.
+                </p>
+
+                @if (form.Problem is { } problem)
+                {
+                    <ProblemAlert Title="@problem.Title" Detail="@problem.Detail" TraceId="@problem.TraceId" Unavailable="@problem.IsUnavailable" />
+                }
+
+                <EditForm Model="form.Input" OnValidSubmit="RegisterAsync" class="o-form" novalidate>
+                    <DataAnnotationsValidator />
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="integrador-nome">Nome</label>
+                        <InputText id="integrador-nome" class="o-field__input" autocomplete="off" spellcheck="false"
+                                   @bind-Value="form.Input.Name" />
+                        <ValidationMessage For="() => form.Input.Name" class="o-field__error" />
+                    </div>
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="integrador-descricao">Descrição <span class="o-muted">(opcional)</span></label>
+                        <InputTextArea id="integrador-descricao" class="o-field__input o-field__input--area" rows="3" autocomplete="off"
+                                       @bind-Value="form.Input.Description" />
+                        <ValidationMessage For="() => form.Input.Description" class="o-field__error" />
+                    </div>
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="integrador-senha">Sua senha atual</label>
+                        <InputText id="integrador-senha" class="o-field__input" type="password" autocomplete="current-password"
+                                   @bind-Value="form.Input.CurrentPassword" />
+                        <ValidationMessage For="() => form.Input.CurrentPassword" class="o-field__error" />
+                    </div>
+
+                    <div class="o-detail__buttons">
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="CloseNew" disabled="@form.IsSending">Cancelar</button>
+                        <button type="submit" class="o-btn o-btn--primary o-btn--sm" disabled="@form.IsSending">
+                            @(form.IsSending ? "Enviando…" : "Cadastrar")
+                        </button>
+                    </div>
+                </EditForm>
+            </section>
+        }
+        else if (_deactivation is { } deactivation)
+        {
+            var client = deactivation.Client;
+            <section class="o-panel o-detail" aria-labelledby="desativar-titulo" @key="deactivation">
+                <div>
+                    <p class="o-detail__eyebrow">Desativar integrador</p>
+                    <h2 id="desativar-titulo" class="o-detail__title">@client.Name</h2>
+                    <p class="o-detail__id o-mono" title="client_id">@client.ClientId</p>
+                </div>
+
+                @if (deactivation.Problem is { } problem)
+                {
+                    <ProblemAlert Title="@problem.Title" Detail="@problem.Detail" TraceId="@problem.TraceId" Unavailable="@problem.IsUnavailable" />
+                }
+
+                <dl class="o-facts-list">
+                    <div>
+                        <dt>Estado</dt>
+                        <dd>
+                            @{ var badge = ApiClientDisplay.Badge(client); }
+                            <span class="o-chip o-chip--@badge.Tone.ToString().ToLowerInvariant() o-chip--dot">@badge.Text</span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Criado em</dt>
+                        <dd><time datetime="@ParameterDisplay.InstantIso(client.CreatedAt)">@ParameterDisplay.Instant(client.CreatedAt)</time></dd>
+                    </div>
+                    <div>
+                        <dt>Criado por</dt>
+                        <dd><code class="o-mono" title="@client.CreatedBy">@ParameterDisplay.ShortId(client.CreatedBy)</code></dd>
+                    </div>
+                    @if (client.DeactivatedAt is { } deactivatedAt)
+                    {
+                        <div>
+                            <dt>Desativado em</dt>
+                            <dd><time datetime="@ParameterDisplay.InstantIso(deactivatedAt)">@ParameterDisplay.Instant(deactivatedAt)</time></dd>
+                        </div>
+                    }
+                </dl>
+
+                <EditForm EditContext="_deactivationContext" OnValidSubmit="DeactivateAsync" class="o-form o-detail__section" novalidate>
+                    <DataAnnotationsValidator />
+                    <p class="o-detail__note">
+                        O integrador deixa de emitir tokens, e a próxima validação de um token já emitido é recusada. Não há
+                        reativação. Confirme sua senha para desativar.
+                    </p>
+
+                    <div class="o-field">
+                        <label class="o-field__label" for="desativar-senha">Sua senha atual</label>
+                        <InputText id="desativar-senha" class="o-field__input" type="password" autocomplete="current-password"
+                                   @bind-Value="deactivation.Input.CurrentPassword" />
+                        <ValidationMessage For="() => deactivation.Input.CurrentPassword" class="o-field__error" />
+                    </div>
+
+                    <div class="o-detail__buttons">
+                        <button type="button" class="o-btn o-btn--ghost o-btn--sm" @onclick="CloseDeactivation" disabled="@deactivation.IsSending">Cancelar</button>
+                        <button type="submit" class="o-btn o-btn--danger o-btn--sm" disabled="@deactivation.IsSending">
+                            @(deactivation.IsSending ? "Enviando…" : "Desativar integrador")
+                        </button>
+                    </div>
+                </EditForm>
+            </section>
+        }
+        else
+        {
+            <section class="o-panel" aria-labelledby="como-funciona-titulo">
+                <h2 id="como-funciona-titulo" class="o-panel__title">Como funciona</h2>
+                <ol class="o-steps">
+                    <li>O cadastro exige sua senha atual e gera o par client_id e secret.</li>
+                    <li>O parceiro troca as credenciais por um JWT em <code class="o-mono">/oauth/token</code>, sem sessão nem refresh.</li>
+                    <li>Cada chamada consulta o estado do integrador; desativado recebe 401.</li>
+                </ol>
+            </section>
+        }
+    </div>
+</div>

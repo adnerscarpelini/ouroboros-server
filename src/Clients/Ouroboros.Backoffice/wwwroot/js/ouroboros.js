@@ -42,5 +42,17 @@
                 }
             },
         },
+        // Copia o texto de um elemento já exibido (o secret de um integrador, por exemplo). O valor é lido do DOM, não
+        // recebido como argumento, e não é guardado em variável, storage nem log.
+        clipboard: {
+            copyText: async (element) => {
+                try {
+                    await navigator.clipboard.writeText(element.textContent.trim());
+                    return true;
+                } catch {
+                    return false;
+                }
+            },
+        },
     };
 })();

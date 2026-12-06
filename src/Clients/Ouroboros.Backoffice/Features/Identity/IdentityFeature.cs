@@ -13,6 +13,7 @@ internal static class IdentityFeature
     {
         services.AddSingleton<ParametersClient>();
         services.AddSingleton<AdminInvitationsClient>();
+        services.AddSingleton<ApiClientsClient>();
         services.AddScoped<IMenuBadgeSource, PendingInvitationsBadge>();
         return services;
     }
